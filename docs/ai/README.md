@@ -6,14 +6,17 @@ This directory holds Kiriko's product specifications, prompt records, and per-fi
 
 | Document | Purpose |
 | --- | --- |
-| [phase-1-spec.md](phase-1-spec.md) | Product summary, target chains, prize tracks, and Phase 1 scaffold boundaries |
-| [phase-1-scaffold-prompt.md](phase-1-scaffold-prompt.md) | Condensed copy of the Phase 1 scaffold instructions (no secrets) |
+| [phase-1-spec.md](phase-1-spec.md) | Product summary, target chains, prize tracks, and initial scaffold boundaries |
+| [phase-1-scaffold-prompt.md](phase-1-scaffold-prompt.md) | Condensed copy of the initial scaffold instructions (no secrets) |
+| [dashboard-and-playbook-pass.md](dashboard-and-playbook-pass.md) | Notes on the dashboard clarity pass and hackathon playbook documentation pass |
 
-## Per-File Disclosure (Phase 1)
+## Per-File Disclosure
 
-| Path | Phase | Notes |
+| Path | Pass | Notes |
 | --- | --- | --- |
-| `.gitignore`, `.env.example` | Phase 1 | Generated during initial scaffold; placeholder env names only |
-| `README.md`, `FEEDBACK.md` | Phase 1 | Drafted from Phase 1 spec; solo builder voice |
-| `docs/architecture.md`, `docs/design-direction.md` | Phase 1 | Drafted from Phase 1 architecture & design constraints |
-| `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `public/favicon.svg`, `src/*` | Phase 1 | Vite + React + TypeScript + plain CSS scaffold with static mock data |
+| `.gitignore`, `.env.example` | Initial scaffold + playbook pass | Placeholder env names and safe public defaults only; no secrets |
+| `README.md`, `FEEDBACK.md` | Initial scaffold + playbook pass | Solo builder voice; updated with judge quickstart, claims table, live testnet links, and honest limits |
+| `JUDGES.md`, `docs/RULES-NOTES.md`, `LICENSE` | Playbook pass | Judge guide (replacing `AGENTS.md`/`CLAUDE.md`), ETHGlobal rules notes, and MIT licence |
+| `scripts/verify.mjs`, `.github/workflows/ci.yml` | Playbook pass | Zero-wallet verification script and GitHub Actions CI workflow |
+| `docs/architecture.md`, `docs/design-direction.md` | Initial scaffold | Architecture diagram and upside-down K light editorial design spec |
+| `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `public/favicon.svg`, `src/*` | Initial scaffold + dashboard pass | Vite + React + TypeScript + plain CSS dashboard with demo job data, plain-English story line, 4-step progress strip, prominent profit/margin figures, and read-only testnet links |

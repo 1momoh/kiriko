@@ -81,9 +81,10 @@ runRequiredCheck("verify:no-forbidden-files", () => {
 });
 
 const appSource = readText("src/App.tsx") ?? "";
+const firstScreenSource = readText("src/components/FirstScreen.tsx") ?? "";
 const mockSource = readText("src/mockJob.ts") ?? "";
 const cssSource = readText("src/styles.css") ?? "";
-const combinedUi = `${appSource}\n${mockSource}`;
+const combinedUi = `${firstScreenSource}\n${appSource}\n${mockSource}`;
 
 // 3. Demo data is clearly labelled
 runRequiredCheck("verify:demo-data-labelled", () => {
@@ -120,43 +121,66 @@ runRequiredCheck("verify:no-placeholder-ids", () => {
   return "No placeholder IDs; plain-English Hedera proof-of-work copy verified";
 });
 
-// 6. Plain-English story line present
-runRequiredCheck("verify:story-line", () => {
-  if (!appSource.includes("story-line")) {
-    throw new Error("Missing .story-line element in src/App.tsx");
+// 6. First screen real-life hero, plain problem, "Start a job" button, and zero crypto words
+runRequiredCheck("verify:first-screen-hero", () => {
+  const normalizedFirstScreen = firstScreenSource.replace(/\s+/g, " ");
+  if (
+    !normalizedFirstScreen.includes("You need a job done: a report, a translation, a design.") ||
+    !normalizedFirstScreen.includes("Kiriko hires a small team of AI helpers for you.")
+  ) {
+    throw new Error("Missing real-life example hero copy in src/components/FirstScreen.tsx");
   }
-  if (!mockSource.includes("120 USDC") || !mockSource.includes("prove the work")) {
-    throw new Error("Story line missing expected plain-English job summary");
+  if (
+    !normalizedFirstScreen.includes(
+      "Today you cannot safely pay a team of AI helpers. You cannot be sure they did the work, or stop them overspending."
+    )
+  ) {
+    throw new Error("Missing plain problem statement in src/components/FirstScreen.tsx");
   }
-  return "Story line rendered in dashboard";
+  if (!normalizedFirstScreen.includes("Start a job")) {
+    throw new Error('Missing "Start a job" button in src/components/FirstScreen.tsx');
+  }
+  const cryptoPattern =
+    /\b(USDC|ETH|ENS|Hedera|Uniswap|HCS|gas|hash|wallet|token|Sepolia|testnet|cap|revoke|swap|blockchain|crypto|HashScan|Etherscan)\b/i;
+  const cryptoMatch = firstScreenSource.match(cryptoPattern);
+  if (cryptoMatch) {
+    throw new Error(`Found crypto word on main path: "${cryptoMatch[0]}"`);
+  }
+  return 'Real-life hero, plain problem, "Start a job" button, and zero crypto words verified';
 });
 
-// 7. 4-step progress strip present with Paid=done and Swapped on Uniswap=current
-runRequiredCheck("verify:progress-strip", () => {
-  const steps = ["Paid", "Swapped on Uniswap", "Work proven on Hedera", "Paid out"];
-  const missing = steps.filter((s) => !mockSource.includes(`"${s}"`));
+// 7. Guided 4-step progress, 3-part visual story, and "Kiriko stops an overspend" moment
+runRequiredCheck("verify:first-screen-story", () => {
+  const requiredSnippets = [
+    "Step 1 of 4: you pay once",
+    "Step 2 of 4: your helpers are working",
+    "Step 3 of 4: one helper tries to overspend — Kiriko stops it",
+    "Step 4 of 4: they show they finished, and each is paid their own way",
+    "1. You pay once — 120 dollars.",
+    "Kiriko stops an overspend",
+  ];
+  const missing = requiredSnippets.filter((s) => !firstScreenSource.includes(s));
   if (missing.length > 0) {
-    throw new Error(`Missing progress step(s): ${missing.join(", ")}`);
+    throw new Error(`Missing main-path story/step copy: ${missing.join(" | ")}`);
   }
-  const doneMatches = mockSource.match(/state:\s*"done"/g) ?? [];
-  const currentMatches = mockSource.match(/state:\s*"current"/g) ?? [];
-  if (doneMatches.length !== 1 || currentMatches.length !== 1) {
-    throw new Error(
-      `Expected 1 done step and 1 current step, found ${doneMatches.length} done and ${currentMatches.length} current`
-    );
-  }
-  return "4-step strip present (Paid done, Swapped on Uniswap current)";
+  return "Guided 4-step progress, 3-part visual story, and overspend guard verified";
 });
 
-// 8. Profit & margin prominent and lanes visible on first paint
-runRequiredCheck("verify:profit-prominent", () => {
+// 8. Below-the-fold "For judges: how it works", plain tooltips, and profit prominence
+runRequiredCheck("verify:details-section", () => {
+  if (!appSource.includes("For judges: how it works")) {
+    throw new Error('Missing "For judges: how it works" heading in src/App.tsx');
+  }
+  if (!appSource.includes("TermTooltip")) {
+    throw new Error("Missing plain-English TermTooltip usage in details section");
+  }
   if (!appSource.includes("profit-hero") || !cssSource.includes(".profit-hero")) {
     throw new Error("Missing .profit-hero prominence block");
   }
   if (cssSource.includes("@keyframes laneEnter")) {
     throw new Error("Found old laneEnter opacity-0 animation");
   }
-  return "Profit & margin hero present; lanes visible on first paint";
+  return '"For judges: how it works" ledger, plain tooltips, and profit hero verified';
 });
 
 // Optional read-only network checks (Hedera Testnet Mirror Node + Sepolia public RPC)

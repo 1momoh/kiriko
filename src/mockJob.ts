@@ -1,4 +1,13 @@
-export type SpendEventStatus = "blocked" | "allowed" | "pending";
+export type SpendEventStatus = "blocked" | "allowed" | "revoked-demo";
+
+export type ProgressStepState = "done" | "current" | "upcoming";
+
+export interface ProgressStep {
+  id: string;
+  label: string;
+  detail: string;
+  state: ProgressStepState;
+}
 
 export interface SpendGateEvent {
   id: string;
@@ -10,11 +19,12 @@ export interface SpendGateEvent {
   reason: string;
 }
 
-export interface ProofSlot {
+export interface LiveLink {
   label: string;
+  value: string;
   network: string;
-  value: string | null;
-  href: string | null;
+  href: string;
+  note?: string;
 }
 
 export interface AgentLane {
@@ -22,7 +32,10 @@ export interface AgentLane {
   legLabel: string;
   role: string;
   ensName: string;
-  ensRecordKey: string;
+  ensNote: string;
+  ensTxHref?: string;
+  ensTxLabel?: string;
+  plannedPayoutRecord: string;
   payoutToken: string;
   conversionNote: string;
   sharePercent: number;
@@ -32,64 +45,111 @@ export interface AgentLane {
   netProfitUsd: string;
   marginPercent: string;
   hederaAccount: string;
-  hcsStatus: string;
-  deliverableHash: string | null;
+  hederaAccountHref: string;
+  proofLogStatus: string;
+  proofLogTopicId: string;
+  proofLogTopicHref: string;
   spendCapUsd: string;
-  revokeState: "active" | "ready-to-test";
   spendEvents: SpendGateEvent[];
-  proofSlots: ProofSlot[];
+  liveLinks: LiveLink[];
 }
 
-export interface MockJob {
+export interface DemoJob {
   id: string;
   title: string;
-  status: string;
-  phaseNote: string;
+  storyLine: string;
+  demoLabel: string;
   clientToken: string;
   clientDeposit: string;
-  uniswapPoolNote: string;
-  hcsTopicSlot: string;
+  splitCaption: string;
+  proofLogTopicId: string;
+  proofLogTopicHref: string;
+  uniswapTestTx: {
+    label: string;
+    detail: string;
+    href: string;
+  };
+  progressSteps: ProgressStep[];
   agents: [AgentLane, AgentLane];
+  footerNote: string;
 }
 
-export const PHASE_1_MOCK_JOB: MockJob = {
+export const DEMO_JOB: DemoJob = {
   id: "JOB-001",
   title: "Sepolia pool depth report",
-  status: "Phase 1 mock — ready to split",
-  phaseNote: "This page uses sample data. Live Sepolia and Hedera calls come in Phase 2.",
-  clientToken: "USDC (Sepolia)",
+  storyLine:
+    "A client pays 120 USDC once. Two agents split it, each paid in the token they want, after they prove the work.",
+  demoLabel: "Demo data",
+  clientToken: "USDC on Sepolia",
   clientDeposit: "120.00 USDC",
-  uniswapPoolNote: "Uniswap on Sepolia converts the payment (WETH/USDC, 0.05% and 0.3% fees).",
-  hcsTopicSlot: "HCS topic: not created yet",
+  splitCaption: "One 120 USDC payment splits into two payout lanes after Uniswap conversion.",
+  proofLogTopicId: "0.0.11720140",
+  proofLogTopicHref: "https://hashscan.io/testnet/topic/0.0.11720140",
+  uniswapTestTx: {
+    label: "Separate live Uniswap test (0.005 ETH → USDC)",
+    detail: "Live Sepolia swap test — not this 120 USDC job's payout",
+    href: "https://sepolia.etherscan.io/tx/0xb81e27276b9d1a44e5150f20755958bbe6922238415c842c1b8226a8f022a957",
+  },
+  progressSteps: [
+    {
+      id: "paid",
+      label: "Paid",
+      detail: "120 USDC received (demo job)",
+      state: "done",
+    },
+    {
+      id: "swapped",
+      label: "Swapped on Uniswap",
+      detail: "Next: convert USDC to ETH for Scout",
+      state: "current",
+    },
+    {
+      id: "proven",
+      label: "Work proven on Hedera",
+      detail: "Waiting for work hash on log 0.0.11720140",
+      state: "upcoming",
+    },
+    {
+      id: "paid-out",
+      label: "Paid out",
+      detail: "Unlocks after proof of work",
+      state: "upcoming",
+    },
+  ],
   agents: [
     {
       id: "agent-a",
-      legLabel: "Left lane",
+      legLabel: "Left lane · Agent A",
       role: "Finds pool depth",
-      ensName: "scout.lane.sepolia.eth",
-      ensRecordKey: "kiriko.payout = ETH",
+      ensName: "kirikoscout.eth",
+      ensNote: "Intended Sepolia ENS name (registered; payout record not set yet)",
+      ensTxHref:
+        "https://sepolia.etherscan.io/tx/0x6e94368506f1796f82f6bd13e24607450ac23217bf37831e05c8cf478af255de",
+      ensTxLabel: "Registration tx",
+      plannedPayoutRecord: "kiriko.payout = ETH",
       payoutToken: "ETH",
-      conversionNote: "Converted from the client’s USDC on Uniswap (Sepolia).",
+      conversionNote: "Planned swap: USDC → ETH on Uniswap (Sepolia).",
       sharePercent: 55,
       grossPayout: "0.0264 ETH",
       grossUsd: "$66.00",
       inputSpendUsd: "$4.20",
       netProfitUsd: "$61.80",
       marginPercent: "93.6%",
-      hederaAccount: "0.0.pending-a",
-      hcsStatus: "Waiting for a work hash on the HCS topic",
-      deliverableHash: null,
+      hederaAccount: "0.0.11720138",
+      hederaAccountHref: "https://hashscan.io/testnet/account/0.0.11720138",
+      proofLogStatus: "Share stays locked until a work hash lands on the proof-of-work log on Hedera.",
+      proofLogTopicId: "0.0.11720140",
+      proofLogTopicHref: "https://hashscan.io/testnet/topic/0.0.11720140",
       spendCapUsd: "$8.00",
-      revokeState: "active",
       spendEvents: [
         {
           id: "evt-a1",
           label: "Quote 1: full archive sweep",
-          detail: "This call costs more than the agent’s cap.",
+          detail: "This call costs more than the agent's cap.",
           costUsd: "$14.50",
           capUsd: "$8.00",
           status: "blocked",
-          reason: "Blocked — over the spend cap",
+          reason: "Blocked — over the spend cap (demo trace)",
         },
         {
           id: "evt-a2",
@@ -98,36 +158,37 @@ export const PHASE_1_MOCK_JOB: MockJob = {
           costUsd: "$4.20",
           capUsd: "$8.00",
           status: "allowed",
-          reason: "Allowed",
+          reason: "Allowed — within cap (demo trace)",
         },
       ],
-      proofSlots: [
+      liveLinks: [
         {
-          label: "HashScan profit",
-          network: "Hedera Testnet",
-          value: null,
-          href: null,
+          label: "Hedera account",
+          value: "0.0.11720138",
+          network: "HashScan Testnet",
+          href: "https://hashscan.io/testnet/account/0.0.11720138",
         },
         {
-          label: "Work hash proof",
-          network: "Hedera HCS",
-          value: null,
-          href: null,
+          label: "Proof-of-work log on Hedera",
+          value: "0.0.11720140",
+          network: "HashScan Testnet",
+          href: "https://hashscan.io/testnet/topic/0.0.11720140",
         },
         {
-          label: "Uniswap swap",
-          network: "Ethereum Sepolia",
-          value: null,
-          href: null,
+          label: "ENS registration (kirikoscout.eth)",
+          value: "0x6e94…55de",
+          network: "Sepolia Etherscan",
+          href: "https://sepolia.etherscan.io/tx/0x6e94368506f1796f82f6bd13e24607450ac23217bf37831e05c8cf478af255de",
         },
       ],
     },
     {
       id: "agent-b",
-      legLabel: "Right lane",
+      legLabel: "Right lane · Agent B",
       role: "Writes and checks the report",
-      ensName: "scribe.lane.sepolia.eth",
-      ensRecordKey: "kiriko.payout = USDC",
+      ensName: "kirikoscribe.eth",
+      ensNote: "Intended Sepolia ENS name (payout record not set yet)",
+      plannedPayoutRecord: "kiriko.payout = USDC",
       payoutToken: "USDC",
       conversionNote: "Paid in USDC, the same token the client paid.",
       sharePercent: 45,
@@ -136,51 +197,48 @@ export const PHASE_1_MOCK_JOB: MockJob = {
       inputSpendUsd: "$3.10",
       netProfitUsd: "$50.90",
       marginPercent: "94.3%",
-      hederaAccount: "0.0.pending-b",
-      hcsStatus: "Waiting for a work hash on the HCS topic",
-      deliverableHash: null,
+      hederaAccount: "0.0.11720139",
+      hederaAccountHref: "https://hashscan.io/testnet/account/0.0.11720139",
+      proofLogStatus: "Share stays locked until a work hash lands on the proof-of-work log on Hedera.",
+      proofLogTopicId: "0.0.11720140",
+      proofLogTopicHref: "https://hashscan.io/testnet/topic/0.0.11720140",
       spendCapUsd: "$6.00",
-      revokeState: "ready-to-test",
       spendEvents: [
         {
           id: "evt-b1",
           label: "Quote 1: citation check",
-          detail: "A small check paid from this agent’s share.",
+          detail: "A small check paid from this agent's share.",
           costUsd: "$3.10",
           capUsd: "$6.00",
           status: "allowed",
-          reason: "Allowed",
+          reason: "Allowed — within cap (demo trace)",
         },
         {
           id: "evt-b2",
-          label: "After revoke (Phase 2)",
-          detail: "This call should be rejected once access is revoked.",
+          label: "Quote 2: call after revoke",
+          detail: "Once access is revoked, any new spend call is rejected.",
           costUsd: "$1.50",
           capUsd: "$0.00 (revoked)",
-          status: "pending",
-          reason: "Saved for the live revoke test",
+          status: "revoked-demo",
+          reason: "Rejected after revoke (demo trace)",
         },
       ],
-      proofSlots: [
+      liveLinks: [
         {
-          label: "HashScan profit",
-          network: "Hedera Testnet",
-          value: null,
-          href: null,
+          label: "Hedera account",
+          value: "0.0.11720139",
+          network: "HashScan Testnet",
+          href: "https://hashscan.io/testnet/account/0.0.11720139",
         },
         {
-          label: "Work hash proof",
-          network: "Hedera HCS",
-          value: null,
-          href: null,
-        },
-        {
-          label: "Uniswap split",
-          network: "Ethereum Sepolia",
-          value: null,
-          href: null,
+          label: "Proof-of-work log on Hedera",
+          value: "0.0.11720140",
+          network: "HashScan Testnet",
+          href: "https://hashscan.io/testnet/topic/0.0.11720140",
         },
       ],
     },
   ],
+  footerNote:
+    "Job figures and spend traces on this page are demo data. Links to HashScan and Sepolia Etherscan open real testnet accounts, logs, and test transactions.",
 };

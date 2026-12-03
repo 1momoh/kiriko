@@ -1,5 +1,5 @@
 import { KirikoMark } from "./components/KirikoMark";
-import { PHASE_1_MOCK_JOB, type AgentLane } from "./mockJob";
+import { DEMO_JOB, type AgentLane } from "./mockJob";
 
 function LaneCard({ agent }: { agent: AgentLane }) {
   return (
@@ -18,18 +18,20 @@ function LaneCard({ agent }: { agent: AgentLane }) {
         </div>
       </header>
 
-      <div className="lane-meta-strip">
-        <div className="meta-cell">
-          <span className="meta-label">Payout record</span>
-          <code className="mono-value">{agent.ensRecordKey}</code>
+      {/* PROFIT & MARGIN HERO — MOST PROMINENT NUMBERS IN EACH LANE */}
+      <section className="profit-hero" aria-label="Profit and margin (demo data)">
+        <div className="profit-hero__primary">
+          <span className="meta-label">Net profit (demo)</span>
+          <strong className="profit-hero__figure">{agent.netProfitUsd}</strong>
         </div>
-        <div className="meta-cell">
-          <span className="meta-label">Hedera Account</span>
-          <code className="mono-value">{agent.hederaAccount}</code>
+        <div className="profit-hero__margin">
+          <span className="meta-label">Margin</span>
+          <strong className="profit-hero__percent">{agent.marginPercent}</strong>
         </div>
-      </div>
+      </section>
 
-      <section className="economics-grid" aria-label="Payout and margin">
+      {/* SECONDARY ECONOMICS: SHARE AND INPUT SPEND */}
+      <section className="economics-secondary" aria-label="Share and input spend (demo data)">
         <div className="econ-cell">
           <span className="meta-label">Share ({agent.sharePercent}%)</span>
           <strong className="econ-figure">{agent.grossPayout}</strong>
@@ -38,34 +40,53 @@ function LaneCard({ agent }: { agent: AgentLane }) {
         <div className="econ-cell">
           <span className="meta-label">Spent on inputs</span>
           <strong className="econ-figure">{agent.inputSpendUsd}</strong>
-          <span className="econ-sub">Cap {agent.spendCapUsd}</span>
-        </div>
-        <div className="econ-cell econ-cell--profit">
-          <span className="meta-label">Profit</span>
-          <strong className="econ-figure">{agent.netProfitUsd}</strong>
-          <span className="econ-sub">{agent.marginPercent} margin</span>
+          <span className="econ-sub">Spend cap {agent.spendCapUsd}</span>
         </div>
       </section>
 
       <p className="conversion-note">{agent.conversionNote}</p>
 
-      <section className="ledger-section" aria-label="Work hash">
-        <div className="section-head">
-          <h3>Work hash</h3>
-          <span className="status-tag status-tag--neutral">Held until the work hash is posted</span>
+      <div className="lane-meta-strip">
+        <div className="meta-cell">
+          <span className="meta-label">Hedera account (live)</span>
+          <a
+            className="mono-link"
+            href={agent.hederaAccountHref}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {agent.hederaAccount} ↗
+          </a>
         </div>
-        <div className="hcs-box">
-          <p className="hcs-status">{agent.hcsStatus}</p>
-          <code className="mono-value mono-value--muted">
-            {agent.deliverableHash ?? "No work hash yet"}
-          </code>
+        <div className="meta-cell">
+          <span className="meta-label">Planned ENS record</span>
+          <code className="mono-value">{agent.plannedPayoutRecord}</code>
+          <span className="meta-hint">{agent.ensNote}</span>
+        </div>
+      </div>
+
+      <section className="ledger-section" aria-label="Proof-of-work log on Hedera">
+        <div className="section-head">
+          <h3>Proof-of-work log on Hedera</h3>
+          <span className="status-tag status-tag--neutral">Waiting for work proof</span>
+        </div>
+        <div className="proof-log-box">
+          <p className="proof-log-status">{agent.proofLogStatus}</p>
+          <a
+            className="mono-link"
+            href={agent.proofLogTopicHref}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View live log {agent.proofLogTopicId} on HashScan ↗
+          </a>
         </div>
       </section>
 
-      <section className="ledger-section" aria-label="Spend limit">
+      <section className="ledger-section" aria-label="Spend limit demo trace">
         <div className="section-head">
           <h3>Spend limit</h3>
-          <span className="status-tag status-tag--neutral">Cap {agent.spendCapUsd}</span>
+          <span className="status-tag status-tag--neutral">Cap {agent.spendCapUsd} · Demo</span>
         </div>
         <ul className="spend-list">
           {agent.spendEvents.map((evt) => (
@@ -78,7 +99,7 @@ function LaneCard({ agent }: { agent: AgentLane }) {
                       ? "Blocked"
                       : evt.status === "allowed"
                         ? "Allowed"
-                        : "Phase 2"}
+                        : "Revoked"}
                   </span>
                 </div>
                 <p className="spend-row__detail">{evt.detail}</p>
@@ -93,22 +114,26 @@ function LaneCard({ agent }: { agent: AgentLane }) {
         </ul>
       </section>
 
-      <section className="ledger-section" aria-label="On-chain proof slots">
+      <section className="ledger-section" aria-label="Live testnet links">
         <div className="section-head">
-          <h3>Proof links</h3>
-          <span className="meta-label">Coming in Phase 2</span>
+          <h3>Live testnet links</h3>
+          <span className="meta-label">Read-only</span>
         </div>
         <div className="proof-grid">
-          {agent.proofSlots.map((slot) => (
-            <div key={slot.label} className="proof-slot">
-              <div className="proof-slot__top">
-                <span className="proof-slot__label">{slot.label}</span>
-                <span className="proof-slot__net">{slot.network}</span>
+          {agent.liveLinks.map((link) => (
+            <a
+              key={link.label}
+              className="proof-link-row"
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <div className="proof-link-row__top">
+                <span className="proof-link-row__label">{link.label}</span>
+                <span className="proof-link-row__net">{link.network}</span>
               </div>
-              <span className="proof-slot__empty">
-                {slot.value ?? "No transaction yet"}
-              </span>
-            </div>
+              <span className="proof-link-row__value">{link.value} ↗</span>
+            </a>
           ))}
         </div>
       </section>
@@ -117,7 +142,7 @@ function LaneCard({ agent }: { agent: AgentLane }) {
 }
 
 export function App() {
-  const job = PHASE_1_MOCK_JOB;
+  const job = DEMO_JOB;
   const [agentA, agentB] = job.agents;
 
   return (
@@ -132,31 +157,61 @@ export function App() {
             <div>
               <div className="wordmark-row">
                 <span className="wordmark">Kiriko</span>
-                <span className="phase-pill">Phase 1</span>
+                <span className="demo-label">{job.demoLabel}</span>
               </div>
-              <p className="tagline">Pay a crew once. Each agent gets paid in the token it wants.</p>
+              <p className="tagline">Multi-agent job settlement</p>
             </div>
           </div>
 
           <div className="rail-job">
             <p className="eyebrow">
-              {job.id} · {job.hcsTopicSlot}
+              {job.id} ·{" "}
+              <a
+                className="eyebrow-link"
+                href={job.proofLogTopicHref}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Proof-of-work log {job.proofLogTopicId} ↗
+              </a>
             </p>
             <h1 className="job-title">{job.title}</h1>
           </div>
 
           <div className="rail-payment">
             <div className="rail-metric">
-              <span className="meta-label">Client payment</span>
+              <span className="meta-label">Client payment (demo)</span>
               <strong className="rail-figure">{job.clientDeposit}</strong>
               <span className="rail-sub">{job.clientToken}</span>
             </div>
             <div className="rail-status">
               <span className="status-dot" aria-hidden="true" />
-              <span>{job.status}</span>
+              <span>Demo data · Step 2 of 4</span>
             </div>
           </div>
         </div>
+
+        {/* PLAIN-ENGLISH STORY LINE */}
+        <p className="story-line">{job.storyLine}</p>
+
+        {/* 4-STEP PROGRESS STRIP */}
+        <ol className="progress-strip" aria-label="Job settlement progress">
+          {job.progressSteps.map((step, index) => (
+            <li
+              key={step.id}
+              className={`progress-step progress-step--${step.state}`}
+              aria-current={step.state === "current" ? "step" : undefined}
+            >
+              <span className="progress-step__index" aria-hidden="true">
+                {step.state === "done" ? "✓" : index + 1}
+              </span>
+              <div className="progress-step__body">
+                <span className="progress-step__label">{step.label}</span>
+                <span className="progress-step__detail">{step.detail}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
       </header>
 
       {/* JOINT + TWO DOWNWARD LEGS OF THE UPSIDE-DOWN K */}
@@ -175,7 +230,7 @@ export function App() {
 
         <div className="k-joint-caption">
           <span className="joint-label">The split</span>
-          <span className="joint-detail">{job.uniswapPoolNote}</span>
+          <span className="joint-detail">{job.splitCaption}</span>
         </div>
       </div>
 
@@ -186,9 +241,12 @@ export function App() {
       </main>
 
       <footer className="page-footer">
-        <p>{job.phaseNote}</p>
+        <p>{job.footerNote}</p>
         <p className="footer-links">
-          Testnets: Ethereum Sepolia (Uniswap and ENS) and Hedera (accounts, work hashes, and spend limits).
+          <a href={job.uniswapTestTx.href} target="_blank" rel="noreferrer">
+            {job.uniswapTestTx.label} ↗
+          </a>{" "}
+          <span>({job.uniswapTestTx.detail})</span>
         </p>
       </footer>
     </div>

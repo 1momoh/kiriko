@@ -629,6 +629,10 @@ export class KirikoEngine {
 
   public triggerBuySmokeBomb() {
     if (this.phase !== "playing" || this.paused) return;
+    if (this.room !== 1) {
+      this.showBanner("No guards here. Smoke would not help.", "neutral", 2000);
+      return;
+    }
     if (this.ext.revoked) {
       this.showBanner("Helper is fired. Cannot buy a smoke bomb.", "danger", 2500);
       return;
@@ -1440,7 +1444,12 @@ export class KirikoEngine {
       promptText: this.buildPromptText(near),
       bannerText:
         this.phase === "caught" || this.phase === "laser_hit" || this.phase === "timeout" ? null : this.bannerText,
-      bannerTone: this.bannerTone,
+      bannerTone:
+        this.phase === "caught" || this.phase === "laser_hit" || this.phase === "timeout"
+          ? "danger"
+          : this.phase === "escaped"
+            ? "good"
+            : this.bannerTone,
       runElapsedSeconds: this.runElapsedSeconds,
       paused: this.paused,
       goalStep: goal.step,

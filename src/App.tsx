@@ -563,12 +563,16 @@ export function App() {
         }
       : {
           id: "smoke",
-          verb: agentState.revoked ? "Buy smoke" : `Buy $${hud.fixer.smokeFeeUsdc.toFixed(2)}`,
+          verb: agentState.revoked || hud.room !== 1 ? "Buy smoke" : `Buy $${hud.fixer.smokeFeeUsdc.toFixed(2)}`,
           text: "smoke bomb from the helper",
           icon: "/game/smoke-bomb@2x.png",
           keyHint: "B",
-          disabled: !playing || busy || agentState.revoked,
-          disabledReason: agentState.revoked ? "Helper is fired. No more smoke for sale" : undefined,
+          disabled: !playing || busy || agentState.revoked || hud.room !== 1,
+          disabledReason: agentState.revoked
+            ? "Helper is fired. No more smoke for sale"
+            : hud.room !== 1
+              ? "No guards in this room"
+              : undefined,
           onClick: () => engineRef.current?.triggerBuySmokeBomb(),
         };
 
@@ -901,7 +905,7 @@ export function App() {
             text="the helper and cancel its spending"
             keyHint="X"
             label={agentState.revoked ? "Helper fired." : "Fire this helper."}
-            disabled={agentState.revoked || hud.phase === "title" || Boolean(busyMessage)}
+            disabled={agentState.revoked || hud.phase !== "playing" || Boolean(busyMessage)}
             disabledReason={agentState.revoked ? "Helper fired. Its spending is off." : undefined}
             onClick={() => void handleFireFixer()}
           />

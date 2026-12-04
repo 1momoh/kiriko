@@ -561,7 +561,7 @@ export function App() {
         }
       : {
           id: "smoke",
-          verb: `Buy $${hud.fixer.smokeFeeUsdc.toFixed(2)}`,
+          verb: agentState.revoked ? "Buy smoke" : `Buy $${hud.fixer.smokeFeeUsdc.toFixed(2)}`,
           text: "smoke bomb from the helper",
           icon: "/game/smoke-bomb@2x.png",
           keyHint: "B",

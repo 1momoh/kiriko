@@ -22,6 +22,7 @@ import {
   redactSecrets,
   registerGameFixerAgent,
 } from "./chain.mjs";
+import { validateChargeInput } from "./validate.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -159,7 +160,13 @@ const server = http.createServer(async (req, res) => {
     // Request a fixer charge (shortcut door, smoke bomb, or mid-chase escape)
     if (req.method === "POST" && (path === "/api/door/charge" || path === "/api/fixer/charge")) {
       const body = await readBody(req);
-      const { sessionId, room = 1, amountUsdc = 1.5, reason = "", purpose = "shortcut_door" } = body;
+      const { sessionId, reason = "" } = body;
+      const checked = validateChargeInput(body);
+      if (!checked.ok) {
+        sendJson(res, 400, { live: true, error: checked.error });
+        return;
+      }
+      const { room, amountUsdc, purpose } = checked;
 
       if (!isLiveConfigured()) {
         sendJson(res, 503, {

@@ -9,13 +9,14 @@ Each one checked: fun, the grandma rule (plain words), visual polish, sponsor fi
 | 1 | 4 Dec 2026, ~13:10 | 6/10, rubric 19/32 | 7/10, rubric 20/32 | 6/10, rubric 22/32 |
 | 2 | 4 Dec 2026, ~13:48 | 7/10, rubric 23/32 | 7/10, rubric 26/32 | 6/10, rubric 26/32 |
 | 3 | 4 Dec 2026, ~13:59 | 7/10, rubric 24/32 | 8/10, rubric 28/32 | 7/10, rubric 28/32 (deepseek-chat; the reasoner ran out of room) |
+| 4 | 4 Dec 2026, ~14:20 | 7.5/10, rubric 25/32 | 8/10, rubric 29/32 | 8/10, rubric 28/32 |
 
 ## Round 1: top complaints and what I did
 
 | Complaint | Status |
 | --- | --- |
 | No demo video | Open. I need to record it in my own voice (2–4 min). |
-| No hosted build | Open. Render deploy is planned. |
+| No hosted build | Fixed in round 4: https://kiriko.onrender.com on Render. |
 | No expected verify output or Node version in JUDGES | Fixed: `12/12 passed`, the offline result, `npm test` pass 7, Node 22.18+. |
 | No behaviour tests in CI | Fixed: `npm test` (helper prices, charge input checks) runs in CI on Node 24. |
 | Server trusted the browser's charge input | Fixed: `server/validate.mjs` rejects a bad room, purpose or amount with a 400. The Hedera spend-gate still enforces the $5 cap on-chain. |
@@ -67,3 +68,19 @@ All three put the same two items first: **no demo video** (rubric row 16 is 0) a
 | Dark playfield vs cream interface; only two rooms (DeepSeek, Codex) | Open. Out of scope before the deadline. |
 
 These were three rounds, the most planned. No reviewer gave 10/10.
+
+## Round 4 (hosted game, resume after a failed payment, warm playfield)
+
+I told the reviewers that the demo video is still to be recorded by the builder (script ready in `docs/DEMO-SCRIPT.md`). Row 16 stays 0 until it is recorded.
+
+| Complaint | Status |
+| --- | --- |
+| Demo video | Open. The builder records it; the script is ready. |
+| Rate limit counted every Render visitor as one (all share the proxy address) (Gemini) | Fixed: the visitor address Render forwards is used. |
+| Stale "not hosted" text in the self-audit, rules notes, audit list (Gemini, Codex) | Fixed. |
+| Live screenshot clipped at the bottom (Gemini) | Fixed: retaken full page. |
+| Machine-readable setup (DeepSeek, Codex) | Added `docs/judge-setup.json`, linked from JUDGES.md. |
+| Unfinished payments live only in the server's memory; a restart loses them (DeepSeek, Codex) | Open, and stated as a limit. The approved spend and every finished step are on-chain; only the in-memory retry would be lost. |
+| No tests for game feel (chase, donut, lasers) (DeepSeek) | Open. Shown in screenshots and live runs. |
+| Uniswap feedback form not sent; exact Hedera prize track not named | Open. I send the form myself. |
+| Helper's gas cost not on the win card (Gemini) | Open. Costs are in the README and live log. |

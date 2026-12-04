@@ -1,0 +1,28 @@
+{
+  "name": "kiriko",
+  "hostedUrl": "https://kiriko.onrender.com",
+  "node": ">=22.18",
+  "install": "npm install",
+  "run": {
+    "practiceOrLive": "npm run dev",
+    "url": "http://localhost:5173"
+  },
+  "checks": [
+    {
+      "cmd": "npm run verify",
+      "expect": "12/12 passed (offline: 7/12 passed (5 network skipped); exit code 0)"
+    },
+    {
+      "cmd": "npm test",
+      "expect": "pass 12, fail 0"
+    },
+    {
+      "cmd": "npm run build",
+      "expect": "ends with: built"
+    }
+  ],
+  "walkthrough": "JUDGES.md",
+  "liveReceipts": "docs/live/live-test-2026-12-04.md",
+  "noWalletNeeded": true,
+  "secrets": "none needed to play or to run the checks; the operator key exists only in the hosted service environment"
+}

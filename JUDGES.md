@@ -18,7 +18,7 @@ npm test
 npm run build
 ```
 
-Needs Node 22.18 or newer.
+Needs Node 22.18 or newer. The same setup in machine-readable form: [`docs/judge-setup.json`](docs/judge-setup.json).
 
 `npm run verify` runs local structural, naming, and safety checks plus optional read-only network checks against Hedera Testnet Mirror Node and Ethereum Sepolia public RPC.
 

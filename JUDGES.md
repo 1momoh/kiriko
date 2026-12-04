@@ -38,7 +38,8 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
 - **B** — Buy a smoke bomb from the AI helper (`$1.20`, real on-chain charge)
 - **G** — Use smoke bomb (breaks chases and blocks guard vision cones)
 - **X** (or Alarm Red **FIRE** button) — Fire the AI helper (on-chain `revoke`)
-- **R** — Retry (also the big Retry button on the Busted card) · **M** — Mute / unmute audio
+- **R** — Retry (also the big Retry button on the Busted card)
+- **P / Esc** — Pause and resume (freezes the alarm, guards and chase timer) · **M** — Mute / unmute audio
 
 ### What to watch in the two-room loop
 1. **Room 1 (Lobby):**

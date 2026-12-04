@@ -9,6 +9,8 @@ This directory holds Kiriko's product specifications, prompt records, and per-fi
 | [phase-1-spec.md](phase-1-spec.md) | Product summary, target chains, prize tracks, and initial scaffold boundaries |
 | [phase-1-scaffold-prompt.md](phase-1-scaffold-prompt.md) | Condensed copy of the initial scaffold instructions (no secrets) |
 | [dashboard-and-playbook-pass.md](dashboard-and-playbook-pass.md) | Notes on the dashboard clarity pass and hackathon playbook documentation pass |
+| [ui-pass-2026-12-04.md](ui-pass-2026-12-04.md) | Cream look, action pills, patrol loops, pause, music, live test runs (Grok Bot) |
+| [../audits/](../audits/) | Codex, Gemini and DeepSeek audits with scores (review only) |
 
 ## Per-File Disclosure
 

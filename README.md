@@ -45,9 +45,30 @@ See [JUDGES.md](JUDGES.md) for the 5-minute no-wallet judge walkthrough.
 - **Chase & hide (no instant restart):** Getting spotted starts a 6-second chase window. Duck behind crates to break line of sight and shake the guard (`"You got away."`), sprint away, or trigger a paid escape from your AI helper.
 - **Sprint (`Shift`):** A small bar bottom-left drains while you sprint and refills when you walk.
 - **Donuts (click or `F`):** Pick up donuts in the lobby and click where you want to throw one (or press `F` to throw ahead of you). A guard walks over and stops to eat it (`"The guard stopped for a donut."`).
+- **Pause (`P`, `Esc`, or the Pause pill):** Freezes the alarm clock, the guards, and the chase timer. A cream "Paused" card offers Resume and Restart. The game also pauses if you switch tabs.
+- **Background music:** A quiet, looping "tiptoe" heist tune. It starts after your first click (browser rule), pauses with the game, and the Sound pill (or `M`) turns it off. See "Music source and licence" below.
+- **Action pills:** Every action at the bottom reads like a plain sentence: a verb chip, then the rest of the sentence, then its key. Actions you can't use yet stay faded and say why ("No donuts yet. Pick one up off the floor"). The helper talks in a speech bubble from `kirikoscout.eth`, and its paid offer sits inside the bubble.
 - **Busted and win cards:** One big Retry button (or press `R`) shows your loot, money spent, and room reached.
 - **Smoke bomb (`B` to buy, `G` to use):** Buy a smoke bomb from the AI helper through the same live ENS + Uniswap + Hedera spend-gate path. Deploy it to break chases or block guard vision cones.
 - **Two rooms, one shared alarm timer:** Room 1 (Lobby) → Room 2 (Laser room). Grab the case and reach the exit before the clock hits zero.
+
+---
+
+## Live testnet run (4 Dec 2026)
+
+I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac), with the backend on `:8787` in live mode. Each run paid the room 1 shortcut, swapped on Uniswap and paid `kirikoscout.eth`, tried the room 2 bypass (blocked as an overspend), and fired the helper. Every step wrote to HCS topic `0.0.11720140`. The browser console showed no errors. All receipts are in [docs/live/live-test-2026-12-04.md](docs/live/live-test-2026-12-04.md).
+
+| Step (run 2, session `kiriko-64742ce5`) | Receipt |
+| --- | --- |
+| $5.00 spend limit registered (Hedera) | [0xa4de…bef9](https://hashscan.io/testnet/transaction/0xa4de10a09ab9b39dc0cea199099c7bd0201f4b30b902f9c9ec6547729e4fbef9) |
+| Room 1 shortcut: $1.50 approved by spend-gate (`Spent`) | [0x35bf…0481](https://hashscan.io/testnet/transaction/0x35bfd0caa148a5fdf45a6f698635b68efc6f6700e046929640b8d6311e370481) |
+| Uniswap v3 swap USDC → ETH (Sepolia) | [0xba9a…db50](https://sepolia.etherscan.io/tx/0xba9a240464d7e24d9b2ad5154bea4764d40785b4ee3a94ab337eb3297106db50) |
+| ETH payout to `kirikoscout.eth` (Sepolia) | [0x431e…50be](https://sepolia.etherscan.io/tx/0x431e95b33b8de4644c630f95cf2ab096578d6b9b781eaf6106047cc0e57e50be) |
+| HCS stamp: shortcut paid | [seq 15](https://hashscan.io/testnet/topic/0.0.11720140) |
+| Room 2 $6.50 bypass blocked (`OverspendBlocked`) | [0xc108…185b](https://hashscan.io/testnet/transaction/0xc10894dc8bc5bd86bb1864ae6f3723da729d372209f4bd9b752e65faf0c2185b) |
+| HCS stamp: refusal | [seq 16](https://hashscan.io/testnet/topic/0.0.11720140) |
+| FIRE: helper revoked on-chain | [0x954d…9ce4](https://hashscan.io/testnet/transaction/0x954dbb45696db3df6404be3c70a497f136b6716446f327394fd76b4096399ce4) |
+| HCS stamp: helper fired | [seq 17](https://hashscan.io/testnet/topic/0.0.11720140) |
 
 ---
 
@@ -86,6 +107,12 @@ See [JUDGES.md](JUDGES.md) for the 5-minute no-wallet judge walkthrough.
 
 ---
 
+## Music source and licence
+
+The background music is self-made. There is no audio file and no sample: `HeistMusic` in `src/game/sound.ts` plays every note live with the browser's Web Audio API (a walking bass line in D minor, a few high plucks, and a soft hi-hat). It is covered by this repo's MIT licence, so there is nothing else to credit or license. It was written for Kiriko during the hackathon (see the AI disclosure below).
+
+---
+
 ## AI disclosure (per file)
 
 | Files | AI assistant / tool | Role |
@@ -96,6 +123,9 @@ See [JUDGES.md](JUDGES.md) for the 5-minute no-wallet judge walkthrough.
 | `src/App.tsx`, `src/styles.css`, `src/components/JudgeDrawer.tsx`, `index.html` | Gemini 4 Neon | Game-first React shell, plain-English HUD, fixed FIRE control, For judges drawer |
 | `docs/game/STATUS.md`, `JUDGES.md`, `README.md`, `scripts/verify.mjs`, `docs/ai/game-pivot-and-backend-pass.md` | Gemini 4 Neon | Playbook documentation, status report, automated verification checks |
 | `contracts/KirikoSpendGate.sol`, `contracts/KirikoJob.sol`, `scripts/live/job-120.mjs`, `scripts/live/ens-payout-records.mjs`, `docs/brand/` | Earlier project passes (documented in `docs/ai/`) | Solidity contracts, 120 USDC live job scripts, Logo B brand assets |
+
+| `src/game/engine.ts` (guard patrol loops, sprint, click-to-throw, red cones, goal line, pause), `src/game/sound.ts` (`HeistMusic`), `src/App.tsx`, `src/components/ActionPill.tsx`, `src/styles.css`, `index.html`, `server/chain.mjs` (room 2 blocked message) | Grok Bot (AI assistant) | Gameplay and UI pass on 4 Dec: cream look, action pills, Busted/win/Paused cards, music, live testnet test runs. Notes in `docs/ai/ui-pass-2026-12-04.md` |
+| `docs/audits/*` | Codex, Gemini, DeepSeek | Review only. Scores and reasons from each auditor, kept as written |
 
 See `docs/ai/` for full pass notes.
 

@@ -429,7 +429,9 @@ export async function executeDoorCharge({
             ? "Smoke bomb charge blocked by your limit."
             : purpose === "chase_escape"
               ? "Escape charge blocked. Hide behind cover or hit FIRE."
-              : "Charge blocked. Take the stairs.",
+              : room === 2
+                ? "Charge blocked: over your limit. Fire the helper and grab the case yourself."
+                : "Charge blocked. Take the stairs.",
       spendGateTx,
       hcsProof,
       ens,

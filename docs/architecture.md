@@ -60,10 +60,17 @@ Client (1 payment, any supported token)
 - Vite + React + TypeScript with plain CSS.
 - Structured physically around an upside-down **K**: the thick top horizontal bar is the job rail, and the two legs splitting from the joint beneath it are the two agent payout lanes, each showing ENS resolution, payout token, HCS deliverable status, spend-gate trace, and HashScan/Uniswap/HCS links.
 
-## What Is Not Built Yet (Phase 1 Status)
+## What Is Live Now (Testnet)
 
-Phase 1 is strictly a scaffold and design foundation. None of the following are live yet:
-- No Solidity or Hedera smart contracts are written or deployed yet (Escrow, Spend-Gate).
-- No live Ethereum Sepolia RPC, ENS Universal Resolver calls, or Uniswap v3 Quoter/SwapRouter transactions are wired yet.
-- No live Hedera SDK account creation, HCS topic creation/submission, or Mirror Node / HashScan polling is wired yet.
-- The frontend currently renders static Phase 1 mock data with empty link slots for HashScan, HCS, and Uniswap transaction hashes.
+- Spend-gate `0.0.11720604` on Hedera Testnet, with live over-cap, allowed, revoke, and post-revoke transactions.
+- Job purse `0x793B1E92F9aA152F42D49B4a627Ca72Dabb51840` on Ethereum Sepolia: 120 USDC deposited, Scout's 66 USDC share swapped to 0.001392 ETH on Uniswap v3 (fee 3000), payouts released after Hedera proofs.
+- HCS proof-of-work log `0.0.11720140`, sequences 3 (Scout) and 4 (Scribe).
+- ENS `kiriko.payout`, `kiriko.hedera`, and address records on `kirikoscout.eth` and `kirikoscribe.eth`.
+
+Transaction lists: [`docs/live/job-120.json`](../docs/live/job-120.json) and [`docs/live/ens-records.json`](../docs/live/ens-records.json).
+
+## Honest Limits
+
+- The first screen is a practice walk-through and does not send a payment.
+- The Sepolia job purse records the Hedera proof reference the operator checked. It does not read Hedera Consensus Service itself.
+- Spend-gate amounts are dollar units recorded on-chain, not HBAR transfers.

@@ -19,18 +19,18 @@ npm run dev
    - Checks required files (`LICENSE`, `JUDGES.md`, `docs/RULES-NOTES.md`, `.env.example`, `README.md`, `FEEDBACK.md`).
    - Confirms `AGENTS.md` and `CLAUDE.md` do not exist.
    - Checks dashboard source (`src/components/FirstScreen.tsx`, `src/App.tsx`, `src/mockJob.ts`) for the real-life hero example, plain problem line, `"Start a job"` button, 4-step everyday progress captions, 3-part visual story, `"Kiriko stops an overspend"` moment, zero crypto words on the main path, `"For judges: how it works"` below-the-fold ledger with plain tooltips, `Demo data` labelling, absence of `Phase 1` badges, and absence of placeholder IDs like `0.0.pending-a`.
-   - Runs optional read-only checks against Hedera Testnet Mirror Node for accounts `0.0.11720138`, `0.0.11720139`, and proof-of-work log `0.0.11720140`, plus Sepolia RPC for the live Uniswap test transaction (network failures are reported as `SKIP` and do not fail offline runs).
-   - Prints a summary line such as `12/12 passed` (or `8/8 required passed (4 network skipped)` if offline) and exits with code `0`.
+   - Runs optional read-only checks against Hedera Testnet Mirror Node for accounts `0.0.11720138`, `0.0.11720139`, and proof-of-work log `0.0.11720140`, plus Sepolia RPC for the job purse, job Uniswap swap, earlier pool test, and the spend-gate contract (network failures are reported as `SKIP` and do not fail offline runs).
+   - Prints a summary line such as `15/15 passed` (or `8/8 required passed (7 network skipped)` if offline) and exits with code `0`.
 2. **`npm run build`** runs `tsc -b && vite build` and exits `0`, writing the static bundle to `dist/`.
 3. **`npm run dev`** starts Vite on `http://localhost:5173`. Opening it shows:
    - **Above the fold (main path — zero crypto words, ≥18px readable type):** the real-life example (*"You need a job done: a report, a translation, a design. Kiriko hires a small team of AI helpers for you. You pay once. Each helper is paid only after it finishes its part, and no helper can spend more than you allowed."*), the plain problem line (*"Today you cannot safely pay a team of AI helpers. You cannot be sure they did the work, or stop them overspending."*), ONE main **"Start a job"** button that begins a guided 4-step flow (`Step 1 of 4: you pay once` → `Step 2 of 4: your helpers are working` → `Step 3 of 4: one helper tries to overspend — Kiriko stops it` → `Step 4 of 4: they show they finished, and each is paid their own way`), a 3-part visual story with original SVG illustrations, and the **"Kiriko stops an overspend"** moment (respecting `prefers-reduced-motion`, with no wallet or key required).
-   - **Below the fold under "For judges: how it works" ("See the details"):** the technical ledger with plain-English tooltips on every technical term (ENS name, Hedera, Uniswap, proof-of-work log, HashScan, Sepolia), the upside-down K job rail (`JOB-001 · Sepolia pool depth report`, `120.00 USDC`, quiet `Demo data` label, 4-step progress strip), and two agent lanes (**kirikoscout.eth** in ETH, **kirikoscribe.eth** in USDC) with **Net profit** and **Margin** as the largest figures, demo spend-limit rows, and clickable read-only links to live HashScan and Sepolia Etherscan records.
+   - **Below the fold under "For judges: how it works" ("See the details"):** the technical ledger with plain-English tooltips on every technical term (ENS name, Hedera, Uniswap, proof-of-work log, HashScan, Sepolia), the upside-down K job rail (`JOB-001 · Sepolia pool depth report`, `120.00 USDC`, quiet `Live testnet job` label, 4-step progress strip), and two helper lanes (**kirikoscout.eth** in ETH, **kirikoscribe.eth** in USDC) with **Net profit** and **Margin** as the largest figures, live spend-gate rows, and clickable read-only links to live HashScan and Sepolia Etherscan records.
 
 ## Environment Variables
 
 **None are required for demo mode or `npm run verify`.**
 
-All variables in `.env.example` are optional testnet placeholders for upcoming live contract/swap wiring:
+All variables in `.env.example` are optional and are only needed to re-run live testnet scripts. Demo mode and `npm run verify` need none of them:
 
 | Variable | Default / Required for Demo | Purpose |
 | --- | --- | --- |
@@ -52,9 +52,9 @@ All variables in `.env.example` are optional testnet placeholders for upcoming l
 | Profit and margin are the primary numbers per agent | Live (demo figures) | Inspect `.profit-hero` in both lanes on `http://localhost:5173` | `src/App.tsx`, `src/styles.css` |
 | Agent A & B Hedera Testnet accounts exist | Live on testnet | Open HashScan links or run `npm run verify` | `0.0.11720138`, `0.0.11720139` |
 | Hedera proof-of-work log topic exists | Live on testnet | Open HashScan topic `0.0.11720140` or run `npm run verify` | `0.0.11720140` |
-| Separate live Uniswap v3 swap test executed on Sepolia | Live test (not job payout) | Open Sepolia Etherscan tx `0xb81e…a957` (0.005 ETH → USDC) | `src/mockJob.ts` (`uniswapTestTx`), `README.md` |
-| `kirikoscout.eth` registration tx exists on Sepolia | Live on testnet | Open Sepolia Etherscan tx `0x6e94…55de` | `src/mockJob.ts` (`liveLinks`), `README.md` |
-| 120 USDC job swap, ENS payout record resolution, work-hash release, and on-chain spend-gate cap/revoke | Simulated in demo data | Clearly marked as `Demo data` and `Step 2 of 4` in UI; not yet executed on-chain | `src/mockJob.ts`, `README.md` (Honest limits) |
+| 120 USDC job Uniswap swap executed on Sepolia | Live on testnet | Open Sepolia Etherscan tx `0x2b50…3265` (66 USDC → 0.001392 ETH) | `src/mockJob.ts`, `docs/live/job-120.json`, `verify:sepolia-job-swap-tx` |
+| Spend-gate cap, allow, revoke, and post-revoke reject | Live on Hedera Testnet | Open HashScan contract `0.0.11720604` and the linked spend txs | `contracts/KirikoSpendGate.sol`, `docs/live/job-120.json` |
+| ENS `kiriko.payout` records on both helper names | Live on Sepolia | Open the payout-record txs or `docs/live/ens-records.json` | `scripts/live/ens-payout-records.mjs` |
 
 ## What Success Looks Like
 

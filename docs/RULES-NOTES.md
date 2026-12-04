@@ -14,7 +14,7 @@ Reference notes for Kiriko's submission to **ETHGlobal Agentic Markets**.
 - **Track:** Classic track
 - **Builder:** Solo builder (`1momoh`), writing in first person ("I")
 - **Repository:** https://github.com/1momoh/kiriko (created empty after kickoff on 3 Dec 2026, 11:37 PM WAT)
-- **Hosting:** Static site deployed later to **Render** (not Vercel)
+- **Hosting:** one **Render** web service (not Vercel) serves the game and the payment backend: https://kiriko.onrender.com (config in `render.yaml`)
 - **Licence:** MIT (`LICENSE`)
 
 ## Commit & Originality Rules (Classic Track)

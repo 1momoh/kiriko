@@ -19,6 +19,9 @@
     />
     <meta property="og:image" content="/og.png" />
     <meta property="og:type" content="website" />
+    <style>html,body{background:#efdfae;margin:0}</style>
+    <link rel="preload" as="image" href="/game/title@2x.png" />
+    <link rel="preload" as="image" href="/game/player@2x.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -27,7 +30,9 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <p style="margin:0;padding:48px 16px;text-align:center;font:700 22px system-ui,sans-serif;color:#1e1a14">Loading Kiriko...</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

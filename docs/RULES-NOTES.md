@@ -44,17 +44,17 @@ ETHGlobal allows up to **3 partner prize selections**. If one partner offers mul
 
 | Slot | Partner | Track(s) & Requirements |
 | --- | --- | --- |
-| 1 | **Hedera** | **Smartest DeFi** (primary): per-agent Hedera accounts, proof-of-work log release on Hedera, on-chain spend cap + revoke, profit and margin visible on HashScan. **Most Profitable** (conditional): only selected if a real third-party payer participates in the demo. |
-| 2 | **ENS ($5k)** | Live Sepolia ENS names for agents (`kirikoscout.eth`, `kirikoscribe.eth`), used for discovery and storing each agent's payout-token preference (`kiriko.payout`). |
-| 3 | **Uniswap ($3k)** | Live Uniswap v3 integration on Ethereum Sepolia, written developer feedback in [`FEEDBACK.md`](../FEEDBACK.md), submitted feedback form at https://developers.uniswap.org/hackathon-feedback, and exact source line pointers in [`README.md`](../README.md). |
+| 1 | **Hedera** | An agent that earns more than it costs: the helper earns fees under a $5 cap on spend-gate `0.0.11720604`, its overcharge is refused on-chain, FIRE revokes it, and HCS `0.0.11720140` keeps its public books. **Most Profitable** is not claimed. |
+| 2 | **ENS** | `kirikoscout.eth` is the helper's name, its payout address and token (`addr`, `kiriko.payout`, read live before every charge), and its link to its Hedera history (`kiriko.hedera`). |
+| 3 | **Uniswap** | Live Uniswap v3 on Sepolia (QuoterV2 + SwapRouter02) swaps USDC to ETH before every paid action. Feedback in [`FEEDBACK.md`](../FEEDBACK.md); the form at https://developers.uniswap.org/hackathon-feedback is sent by me. |
 
-## Judging Criteria
+## Judging Criteria (how Kiriko answers them)
 
-1. **Technicality** — working cross-chain settlement mechanics, on-chain safety checks (cap + revoke), verifiable testnet state.
-2. **Originality** — one-payment crew settlement where each agent declares its own payout token via ENS and proves work on Hedera before funds unlock.
-3. **Practicality** — solves a real multi-agent payment problem without manual double-swapping or uncapped agent spending.
-4. **UX** — understandable at a glance, works in demo mode with zero wallet or API key, clear profit/margin numbers and plain-English flow.
-5. **Wow** — clean upside-down K layout tying the single client payment to two independent agent payout lanes with live explorer proofs.
+1. **Technicality**: live Hedera spend-gate + HCS, live ENS lookup, live Uniswap swap and payout, all from one game action. Two full live runs are recorded in [`docs/live/live-test-2026-12-04.md`](live/live-test-2026-12-04.md).
+2. **Originality**: a paid AI helper as a game character whose greed is refused on-chain mid-heist.
+3. **Practicality**: the pattern (the agent asks, the contract decides, the owner can fire) fits any AI agent that spends money. Real example: the Freysa agent lost $47,000 to one message in Nov 2024.
+4. **UX**: grandma-level words, a goal line, sentence-style action pills, no wallet, Practice mode.
+5. **Wow**: a red flashlight cone, a refused $6.50 grab on Hedera, and a FIRE button that revokes on-chain.
 
 ## Security & Compliance Checklist
 

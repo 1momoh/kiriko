@@ -23,6 +23,12 @@ Status: notes drafted here; the official form is **not submitted yet**.
 - Sepolia gas use was much higher than a mainnet mental model for small contract deploys (the job purse deploy used about 4.52 million gas at 1 gwei). Approves and releases also needed higher limits than 80,000. This is a Sepolia/tooling issue more than a Uniswap issue, but it made a tight job script fail twice before payouts landed.
 - I had to keep the earlier 0.005 ETH test clearly labelled so it was not mistaken for the job payout.
 
+## In the Kiriko game (4 Dec 2026)
+
+- Every paid action (shortcut door, smoke bomb, chase escape) quotes with QuoterV2 `quoteExactInputSingle` (`server/chain.mjs`, `quoteDoorFee`) and swaps with SwapRouter02 `exactInputSingle` (`server/chain.mjs`, inside `executeDoorCharge`) before the door opens.
+- Live game swaps: [0xa161…6155](https://sepolia.etherscan.io/tx/0xa1615bcef38bad917ad14e3d6bce0ae9d8ce3698547701e502258e28e7896155) and [0xba9a…db50](https://sepolia.etherscan.io/tx/0xba9a240464d7e24d9b2ad5154bea4764d40785b4ee3a94ab337eb3297106db50) (1.50 USDC → about 0.0000317 WETH, fee 3000).
+- Friction: a full paid door takes about 45–50 seconds on Sepolia, because the swap, the unwrap and the payout each wait for a block. For a game, a quote-then-settle-later flow would feel faster.
+
 ## Where the job swap lives in this repo
 
 - Script: `scripts/live/job-120.mjs`

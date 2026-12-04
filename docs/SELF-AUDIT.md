@@ -1,33 +1,24 @@
 # Pre-submission self-audit
 
-Scored as a fresh judge would: clone, read the README, run the stated commands. Scale is 0–2 per row, total 32. Ship target is ≥ 26/32 with no 0 in rows 1–6.
+Scored as a fresh judge would: clone, read the README, run the stated commands. Each row is scored 0–2, for a total out of 32. To ship, the total must be at least 26 with no 0 in rows 1–6. Last updated 4 Dec 2026, after the first audit round (see [docs/audits/](audits/)).
 
 | # | Check | Score | Notes |
 |---|---|---|---|
-| 1 | Runs from a fresh clone using only the README | 2 | `npm install`, `npm run verify`, `npm run build`, and `npm run dev` are documented and work without a wallet or key. |
-| 2 | Judge path < 5 min with no wallet, key or account | 2 | First screen and `npm run verify` are keyless. Live explorer links are public. |
-| 3 | One-command verify with a stated expected output | 2 | `npm run verify` prints a pass count. README expected output matches `15/15 passed`. |
-| 4 | Every README claim → check + code + test | 2 | Claims table maps the live job, spend-gate, ENS records, and the grandma main path. |
-| 5 | Live deployment with explorer or tx links | 1 | Contracts and the 120 USDC job are live on Hedera Testnet and Ethereum Sepolia, with HashScan and Etherscan links. The dashboard UI is not hosted yet (Render is planned). |
-| 6 | Compliance: licence, disclosures, no secrets, built in window | 2 | MIT licence, disclosures, no `AGENTS.md`/`CLAUDE.md`, `.env` gitignored, gitleaks clean on git history, repo started after kickoff. |
-| 7 | One-sentence mechanism + real problem with evidence | 2 | Mechanism is in the README opening; the first screen states the everyday problem in plain words. |
-| 8 | Sponsor tech is necessary | 2 | Uniswap converts the share, ENS holds payout preference, Hedera holds proof-of-work and the spend-gate. Removing any one breaks the job loop. |
-| 9 | Judging criteria mapped to evidence | 2 | Criteria map in the README. |
-| 10 | Track fit shown per ticked track | 2 | Hedera (Smartest DeFi), ENS, and Uniswap are each mapped. Most Profitable is explicitly not claimed. |
-| 11 | Trust model / who holds which key | 2 | Trust table states that the job purse trusts the operator to confirm the Hedera proof. |
-| 12 | Adversarial evidence (attacks, refusals, benchmark) | 2 | Live over-cap block, allowed retry, revoke, and post-revoke reject, with HashScan transaction links. |
-| 13 | Real vs simulated + honest limits | 2 | Both are specific: practice walk-through vs live job, operator-checked proofs, dollar-unit spend-gate, no hosted UI yet, no video yet. |
-| 14 | Tests + CI | 1 | `npm run verify` and GitHub Actions CI exist. There is no separate unit-test suite for the contracts beyond compile + live transactions. |
-| 15 | AGENTS.md / machine-readable setup | 1 | `JUDGES.md` is the machine-readable path. `AGENTS.md` and `CLAUDE.md` are intentionally absent. |
-| 16 | Demo video | 0 | Not recorded yet (ETHGlobal: 2–4 min, builder's own voice, no TTS). |
+| 1 | Runs from a fresh clone using only the README | 2 | `npm install`, `npm run dev` (Practice mode, no setup). Node 22.18+ is stated. |
+| 2 | Judge path < 5 min with no wallet, key or account | 2 | Practice mode and the For judges drawer need nothing. |
+| 3 | One-command verify with a stated expected output | 2 | `npm run verify` → `12/12 passed`. The offline result is stated too. |
+| 4 | Every README claim → check + code + test | 1 | Claims map to receipts and code. Unit tests cover the helper's prices and the charge input checks, but there is no contract unit test. |
+| 5 | Live deployment with explorer or tx links | 1 | Contracts and two full live runs are linked. The game is not hosted yet (Render is planned). |
+| 6 | Compliance: licence, disclosures, no secrets, built in window | 2 | MIT licence, per-file AI disclosure in the README and `docs/ai/`, gitleaks clean, repo started after kickoff. |
+| 7 | One-sentence mechanism + real problem with evidence | 2 | "The helper can only ask; a Hedera contract decides." Freysa lost $47,000 to one message (Nov 2024, linked). |
+| 8 | Sponsor tech is necessary | 2 | Without the spend-gate there is no limit. Without ENS there is no payout address. Without Uniswap there is no ETH for the helper. |
+| 9 | Judging criteria mapped to evidence | 2 | Table in the README and in `docs/RULES-NOTES.md`. |
+| 10 | Track fit shown per ticked track | 2 | Hedera, ENS and Uniswap rows in the README, each in the partner's own words. |
+| 11 | Trust model / who holds which key | 2 | Keys stay on the server; the browser has none; the spend-gate holds the limit. |
+| 12 | Adversarial evidence | 2 | Live `OverspendBlocked` and revoke transactions with HCS sequence numbers, plus input-check tests. |
+| 13 | Real vs simulated + honest limits | 2 | Practice mode, the local rule-based helper, latency, no hosting and no video are all stated. |
+| 14 | Tests + CI | 2 | CI runs `npm run verify`, `npm test` and `npm run build`. |
+| 15 | Machine-readable setup | 1 | `JUDGES.md` has the commands and expected output. `AGENTS.md` is left out on purpose. |
+| 16 | Demo video | 0 | Not recorded yet (ETHGlobal: 2–4 min, the builder's own voice, no AI voice). |
 
-**Total: 27 / 32**
-
-Rows scored 0 or 1:
-
-- **5 (1):** testnet contracts and transactions are live and linked, but the dashboard is not hosted yet.
-- **14 (1):** CI runs verify and the production build; contract unit tests are not in the repo.
-- **15 (1):** `JUDGES.md` covers setup and claims; `AGENTS.md` is omitted by project rule.
-- **16 (0):** no demo video yet.
-
-No 0 in rows 1–6. The 0 in row 16 and the missing hosted UI should be fixed before final submission.
+**Total: 27 / 32.** There is no 0 in rows 1–6. Left to do before submitting: record the video, and host the game on Render.

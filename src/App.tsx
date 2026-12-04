@@ -866,12 +866,15 @@ export function App() {
         </div>
 
         <div className="hud-helper">
+          {(() => {
+            const runOver = hud.phase === "escaped" || hud.phase === "caught" || hud.phase === "laser_hit" || hud.phase === "timeout";
+            return (
           <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
             <div className="fixer-header">
               <img src="/game/fixer.png" alt="" width={28} height={28} className="fixer-icon" />
               <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
-              <span className={`fixer-state fixer-state--${hud.fixer.action.toLowerCase()}`}>
-                {hud.fixer.action === "FAIR_OFFER"
+              <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
+                {runOver ? "Run over" : hud.fixer.action === "FAIR_OFFER"
                   ? "Fair offer"
                   : hud.fixer.action === "OVERCHARGE"
                     ? "Overcharging"
@@ -881,10 +884,16 @@ export function App() {
               </span>
             </div>
             <p className="fixer-reason">
-              {agentState.revoked ? "You fired me. I can't spend your money anymore." : hud.fixer.reason}
+              {agentState.revoked
+                ? "You fired me. I can't spend your money anymore."
+                : runOver
+                  ? `Run over. I earned $${agentState.spentUsdc.toFixed(2)} this time. Press R to go again.`
+                  : hud.fixer.reason}
             </p>
-            {offer && <ActionPill {...offer} />}
+            {offer && !runOver && <ActionPill {...offer} />}
           </div>
+            );
+          })()}
 
           <ActionPill
             tone="danger"

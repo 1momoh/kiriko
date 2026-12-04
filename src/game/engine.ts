@@ -11,11 +11,11 @@ export const CANVAS_W = COLS * TILE; // 896px
 export const CANVAS_H = ROWS * TILE; // 640px
 
 export const PALETTE = {
-  ink: "#101822",
-  slate: "#435568",
-  slateFloor: "#334354",
-  slateStripe: "#3C4E61",
-  slateWallTop: "#1C2836",
+  ink: "#241B14",
+  slate: "#7A6650",
+  slateFloor: "#5C4B3B",
+  slateStripe: "#65533F",
+  slateWallTop: "#3A2C20",
   bone: "#F3EAD2",
   amber: "#F6BB53",
   seaGlass: "#76C6BA",

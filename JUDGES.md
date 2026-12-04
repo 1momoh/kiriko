@@ -1,5 +1,7 @@
 # Kiriko — Judge Guide (5-Minute Verification, No Wallet Needed)
 
+**▶ Play it now: https://kiriko.onrender.com** (live testnet, no wallet; the first load after a quiet spell can take up to a minute)
+
 **Product name:** Kiriko  
 **What it is:** A 2D stealth arcade game starring a clumsy raccoon in an oversized trench coat and mask. Duck behind cover, toss donuts to distract guards, buy a smoke bomb or unlock shortcuts from an AI helper under a live on-chain spending limit — and hit **FIRE** if it tries to overcharge you.
 

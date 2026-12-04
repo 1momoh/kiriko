@@ -8,7 +8,7 @@ Scored as a fresh judge would: clone, read the README, run the stated commands. 
 | 2 | Judge path < 5 min with no wallet, key or account | 2 | Practice mode and the For judges drawer need nothing. |
 | 3 | One-command verify with a stated expected output | 2 | `npm run verify` → `12/12 passed`. The offline result is stated too. |
 | 4 | Every README claim → check + code + test | 2 | Claims map to receipts and code. Tests cover the spend-gate contract (allow, block, revoke, operator only), the helper's prices and the charge input checks. Game-feel claims (patrol, chase) are shown in screenshots, not tests. |
-| 5 | Live deployment with explorer or tx links | 1 | Contracts and two full live runs are linked. The game is not hosted yet (Render is planned). |
+| 5 | Live deployment with explorer or tx links | 2 | The game is hosted at https://kiriko.onrender.com in live testnet mode. Contracts and live runs (local and hosted) are linked. |
 | 6 | Compliance: licence, disclosures, no secrets, built in window | 2 | MIT licence, per-file AI disclosure in the README and `docs/ai/`, gitleaks clean, repo started after kickoff. |
 | 7 | One-sentence mechanism + real problem with evidence | 2 | "The helper can only ask; a Hedera contract decides." Freysa lost $47,000 to one message (Nov 2024, linked). |
 | 8 | Sponsor tech is necessary | 2 | Without the spend-gate there is no limit. Without ENS there is no payout address. Without Uniswap there is no ETH for the helper. |
@@ -21,4 +21,4 @@ Scored as a fresh judge would: clone, read the README, run the stated commands. 
 | 15 | Machine-readable setup | 1 | `JUDGES.md` has the commands and expected output. `AGENTS.md` is left out on purpose. |
 | 16 | Demo video | 0 | Not recorded yet (ETHGlobal: 2–4 min, the builder's own voice, no AI voice). |
 
-**Total: 28 / 32.** There is no 0 in rows 1–6. Left to do before submitting: record the video, and host the game on Render.
+**Total: 29 / 32.** There is no 0 in rows 1–6. Left to do before submitting: record the video (script in `docs/DEMO-SCRIPT.md`).

@@ -668,10 +668,8 @@ a:focus-visible {
 .quiet-line {
   margin: 0;
   font-size: 14px;
+  line-height: 1.35;
   color: var(--ink-soft);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .quiet-line a {

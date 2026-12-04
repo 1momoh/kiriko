@@ -1375,7 +1375,7 @@ export class KirikoEngine {
       }
       return this.door1Open
         ? { step: 1, text: "1. Go through the open door", hint: "It leads to the laser room" }
-        : { step: 1, text: "1. Reach the shortcut door", hint: "Or take the stairs (-5s)" };
+        : { step: 1, text: "1. Reach the shortcut door", hint: "Free: take the stairs (-5s). Fast: pay the helper" };
     }
     if (!this.hasCase) {
       return { step: 2, text: "2. Grab the loot", hint: "Cross the lasers while they are off" };
@@ -1438,7 +1438,8 @@ export class KirikoEngine {
       nearInteractable: near,
       fixer: this.computeFixerDecision(),
       promptText: this.buildPromptText(near),
-      bannerText: this.bannerText,
+      bannerText:
+        this.phase === "caught" || this.phase === "laser_hit" || this.phase === "timeout" ? null : this.bannerText,
       bannerTone: this.bannerTone,
       runElapsedSeconds: this.runElapsedSeconds,
       paused: this.paused,

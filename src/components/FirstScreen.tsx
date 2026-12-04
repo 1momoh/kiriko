@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { KirikoMark } from "./KirikoMark";
 
 export interface GuidedJobStep {
   id: "pay" | "work" | "guard" | "paid";
@@ -261,8 +260,13 @@ export function FirstScreen() {
         {/* Compact brand header */}
         <header className="first-screen__top">
           <div className="first-screen__brand">
-            <KirikoMark size={30} />
-            <span className="first-screen__wordmark">Kiriko</span>
+            <img
+              className="kiriko-wordmark"
+              src="/wordmark.svg"
+              alt="Kiriko"
+              width={131}
+              height={32}
+            />
           </div>
           <a className="details-jump" href="#details">
             For judges: how it works ↓

@@ -43,3 +43,8 @@ Motion is restrained and tied strictly to settlement structure:
 - **No generic UI kits** — plain CSS, no shadcn, no Radix default card kit.
 - **No AI-slop visuals** — no purple gradients, no glassmorphism, no glowing neon borders, no stock sparkle/robot/brain icons, no Inter-only typography.
 - **Brand mark** — the final logo will be chosen from a few original options and then copied into `public/`. Until then the header and favicon use a simple inline upside-down K in `#5280E8`.
+
+
+## Official mark
+
+The official Kiriko mark is **option B — rounded line and joint**. The wordmark spells **Kiriko**. Assets live in `docs/brand/` and `public/`.

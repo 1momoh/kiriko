@@ -573,6 +573,17 @@ a {
   flex-shrink: 0;
 }
 
+.kiriko-wordmark {
+  display: block;
+  flex-shrink: 0;
+  height: 32px;
+  width: auto;
+}
+
+.rail-brand .kiriko-wordmark {
+  height: 36px;
+}
+
 .wordmark-row {
   display: flex;
   align-items: baseline;

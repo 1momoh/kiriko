@@ -153,13 +153,23 @@ export function App() {
         );
 
         try {
-          const res = await requestDoorCharge({
-            sessionId: sessionIdRef.current,
-            room,
-            amountUsdc: feeUsdc,
-            reason,
-            purpose,
-          });
+          // If the charge was approved but the swap or payout did not finish, the server keeps
+          // the unfinished payment and finishes it on the next call (no second charge). Try up to 3 times.
+          let res: Awaited<ReturnType<typeof requestDoorCharge>> | null = null;
+          for (let attempt = 0; res === null; attempt += 1) {
+            try {
+              res = await requestDoorCharge({
+                sessionId: sessionIdRef.current,
+                room,
+                amountUsdc: feeUsdc,
+                reason,
+                purpose,
+              });
+            } catch (e) {
+              if (!(e as { retryable?: boolean }).retryable || attempt >= 2) throw e;
+              setBusyMessage(`Charged, but the payment did not finish. Finishing it now (try ${attempt + 2} of 3)...`);
+            }
+          }
 
           if (res.sessionId) setSessionId(res.sessionId);
           if (res.agentState) setAgentState(res.agentState);
@@ -201,7 +211,7 @@ export function App() {
               });
             }
             pushProof(newProofs);
-            engine.onFixerChargeResolved(room, purpose, true, res.message);
+            engine.onFixerChargeResolved((res.room as RoomId) ?? room, res.purpose ?? purpose, true, res.message);
           } else {
             if (res.spendGateTx) {
               newProofs.push({
@@ -220,7 +230,7 @@ export function App() {
               });
             }
             pushProof(newProofs);
-            engine.onFixerChargeResolved(room, purpose, false, res.message);
+            engine.onFixerChargeResolved((res.room as RoomId) ?? room, res.purpose ?? purpose, false, res.message);
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : "Testnet request failed";

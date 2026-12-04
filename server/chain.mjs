@@ -150,8 +150,13 @@ export function appendSessionEvent(sessionId, event) {
     at: new Date().toISOString(),
     ...event,
   });
-  mkdirSync(dirname(SESSIONS_LOG_PATH), { recursive: true });
-  writeFileSync(SESSIONS_LOG_PATH, JSON.stringify(log, null, 2) + "\n");
+  try {
+    mkdirSync(dirname(SESSIONS_LOG_PATH), { recursive: true });
+    writeFileSync(SESSIONS_LOG_PATH, JSON.stringify(log, null, 2) + "\n");
+  } catch (err) {
+    // A read-only disk (hosting) must never break a payment. The receipts are on-chain anyway.
+    console.warn("[kiriko-server] could not write the session log:", err?.code || err?.message);
+  }
   return entry;
 }
 
@@ -353,6 +358,7 @@ export async function executeDoorCharge({
   amountUsdc,
   reason,
   purpose = "shortcut_door",
+  resume = null,
 }) {
   const { sepoliaWallet, hederaWallet } = getOperatorWallets();
   const operatorAddr = await sepoliaWallet.getAddress();
@@ -363,33 +369,43 @@ export async function executeDoorCharge({
   const amountUnits = parseUnits(numericAmount.toFixed(6), 6);
 
   // 2. Ask Hedera Spend-Gate whether this charge is allowed.
-  const gate = new Contract(CONFIG.spendGateAddress, SPEND_GATE_ABI, hederaWallet);
-  const gateOverrides = await getHederaOverrides(500_000);
-  const spendTx = await gate.trySpend(agentAddress, amountUnits, gateOverrides);
-  const spendRec = await spendTx.wait();
-  if (spendRec.status !== 1) {
-    throw new Error(`Spend-gate trySpend tx reverted: ${spendTx.hash}`);
-  }
-
+  //    On a resume, the spend was already approved and booked, so we never ask (or book) twice.
+  let spendHash;
   let parsedEventName = "Unknown";
-  for (const log of spendRec.logs) {
-    try {
-      const parsed = gate.interface.parseLog(log);
-      if (parsed?.name) {
-        parsedEventName = parsed.name;
-        break;
-      }
-    } catch {
-      // ignore unrelated logs
+  let spendGateTx;
+  if (resume) {
+    spendHash = resume.spendGateTx.tx;
+    parsedEventName = "Spent";
+    spendGateTx = resume.spendGateTx;
+  } else {
+    const gate = new Contract(CONFIG.spendGateAddress, SPEND_GATE_ABI, hederaWallet);
+    const gateOverrides = await getHederaOverrides(500_000);
+    const spendTx = await gate.trySpend(agentAddress, amountUnits, gateOverrides);
+    spendHash = spendTx.hash;
+    const spendRec = await spendTx.wait();
+    if (spendRec.status !== 1) {
+      throw new Error(`Spend-gate trySpend tx reverted: ${spendTx.hash}`);
     }
-  }
 
-  const spendGateTx = {
-    tx: spendTx.hash,
-    href: `https://hashscan.io/testnet/transaction/${spendTx.hash}`,
-    event: parsedEventName,
-    amountUsdc: numericAmount.toFixed(2),
-  };
+    for (const log of spendRec.logs) {
+      try {
+        const parsed = gate.interface.parseLog(log);
+        if (parsed?.name) {
+          parsedEventName = parsed.name;
+          break;
+        }
+      } catch {
+        // ignore unrelated logs
+      }
+    }
+
+    spendGateTx = {
+      tx: spendTx.hash,
+      href: `https://hashscan.io/testnet/transaction/${spendTx.hash}`,
+      event: parsedEventName,
+      amountUsdc: numericAmount.toFixed(2),
+    };
+  }
 
   const agentState = await getSpendGateAgentState(agentAddress);
 
@@ -405,7 +421,7 @@ export async function executeDoorCharge({
       agentAddress,
       requestedUsdc: numericAmount.toFixed(2),
       remainingUsdc: agentState.remainingUsdc.toFixed(2),
-      spendGateTx: spendTx.hash,
+      spendGateTx: spendHash,
       reason: reason || "Requested fee exceeded spend-gate limit",
     });
 
@@ -440,101 +456,122 @@ export async function executeDoorCharge({
   }
 
   // 4. Spend-Gate approved! Convert operator-funded guest USDC into the ENS payout token via Uniswap BEFORE opening the door.
-  const quote = await quoteDoorFee(numericAmount);
-  const usdc = new Contract(CONFIG.usdcAddress, ERC20_ABI, sepoliaWallet);
-  const weth = new Contract(CONFIG.wethAddress, WETH_ABI, sepoliaWallet);
-  const router = new Contract(CONFIG.swapRouterAddress, ROUTER_ABI, sepoliaWallet);
+  //    Each step is written down in `progress`. If a step fails, the caller keeps `pending` and can call again
+  //    with `resume`: finished steps are skipped, and the spend is never booked a second time.
+  const progress = resume?.progress ?? {};
+  try {
+    const quote = progress.quote ?? (progress.quote = await quoteDoorFee(numericAmount));
+    const usdc = new Contract(CONFIG.usdcAddress, ERC20_ABI, sepoliaWallet);
+    const weth = new Contract(CONFIG.wethAddress, WETH_ABI, sepoliaWallet);
+    const router = new Contract(CONFIG.swapRouterAddress, ROUTER_ABI, sepoliaWallet);
 
-  const usdcBal = await usdc.balanceOf(operatorAddr);
-  if (usdcBal < amountUnits) {
-    throw new Error(`Operator Sepolia USDC balance too low (${formatUnits(usdcBal, 6)} USDC)`);
-  }
+    if (ens.tokenSymbol === "ETH") {
+      if (!progress.uniswapTx) {
+        const usdcBal = await usdc.balanceOf(operatorAddr);
+        if (usdcBal < amountUnits) {
+          throw new Error(`Operator Sepolia USDC balance too low (${formatUnits(usdcBal, 6)} USDC)`);
+        }
+        const allowance = await usdc.allowance(operatorAddr, CONFIG.swapRouterAddress);
+        if (allowance < amountUnits) {
+          const approveAmount = parseUnits("50", 6);
+          const approveTx = await usdc.approve(
+            CONFIG.swapRouterAddress,
+            approveAmount,
+            await getSepoliaOverrides(150_000),
+          );
+          await approveTx.wait();
+        }
 
-  let uniswapTx = null;
-  let payoutTx = null;
+        const wethBefore = await weth.balanceOf(operatorAddr);
+        const minOut = (BigInt(quote.amountOutWei) * 95n) / 100n;
+        const swapTx = await router.exactInputSingle(
+          {
+            tokenIn: CONFIG.usdcAddress,
+            tokenOut: CONFIG.wethAddress,
+            fee: quote.feeTier,
+            recipient: operatorAddr,
+            amountIn: amountUnits,
+            amountOutMinimum: minOut,
+            sqrtPriceLimitX96: 0,
+          },
+          await getSepoliaOverrides(600_000),
+        );
+        const swapRec = await swapTx.wait();
+        if (swapRec.status !== 1) {
+          throw new Error(`Uniswap swap failed: ${swapTx.hash}`);
+        }
+        const wethAfter = await weth.balanceOf(operatorAddr);
+        const received = wethAfter > wethBefore ? wethAfter - wethBefore : BigInt(quote.amountOutWei);
+        progress.wethReceivedWei = received.toString();
+        progress.uniswapTx = {
+          tx: swapTx.hash,
+          href: `https://sepolia.etherscan.io/tx/${swapTx.hash}`,
+          amountInUsdc: numericAmount.toFixed(2),
+          amountOutWeth: formatUnits(received, 18),
+          feeTier: quote.feeTier,
+        };
+      }
 
-  if (ens.tokenSymbol === "ETH") {
-    const allowance = await usdc.allowance(operatorAddr, CONFIG.swapRouterAddress);
-    if (allowance < amountUnits) {
-      const approveAmount = parseUnits("50", 6);
-      const approveTx = await usdc.approve(
-        CONFIG.swapRouterAddress,
-        approveAmount,
-        await getSepoliaOverrides(150_000),
+      const wethReceived = BigInt(progress.wethReceivedWei);
+      if (!progress.payoutTx) {
+        // Unwrap WETH -> ETH and pay the exact ENS payout address
+        if (!progress.unwrapped) {
+          const wethBal = await weth.balanceOf(operatorAddr);
+          if (wethBal >= wethReceived) {
+            const unwrapTx = await weth.withdraw(wethReceived, await getSepoliaOverrides(120_000));
+            await unwrapTx.wait();
+          }
+          progress.unwrapped = true;
+        }
+        if (process.env.KIRIKO_TEST_FAIL_PAYOUT_ONCE === "1" && !globalThis.__kirikoFailedOnce) {
+          // Test switch for the resume path. Never set on the hosted service.
+          globalThis.__kirikoFailedOnce = true;
+          throw new Error("Test: payout failed on purpose (resume path)");
+        }
+        const payTx = await sepoliaWallet.sendTransaction({
+          to: ens.payoutAddress,
+          value: wethReceived,
+          ...(await getSepoliaOverrides(60_000)),
+        });
+        const payRec = await payTx.wait();
+        if (payRec.status !== 1) {
+          throw new Error(`ETH payout to ENS address failed: ${payTx.hash}`);
+        }
+        progress.payoutTx = {
+          tx: payTx.hash,
+          href: `https://sepolia.etherscan.io/tx/${payTx.hash}`,
+          to: ens.payoutAddress,
+          token: "ETH",
+          amount: formatUnits(wethReceived, 18),
+        };
+      }
+    } else if (!progress.payoutTx) {
+      // Fallback if ENS record ever changes to USDC
+      const transferTx = await usdc.transfer(
+        ens.payoutAddress,
+        amountUnits,
+        await getSepoliaOverrides(120_000),
       );
-      await approveTx.wait();
+      const transferRec = await transferTx.wait();
+      if (transferRec.status !== 1) {
+        throw new Error(`USDC payout failed: ${transferTx.hash}`);
+      }
+      progress.payoutTx = {
+        tx: transferTx.hash,
+        href: `https://sepolia.etherscan.io/tx/${transferTx.hash}`,
+        to: ens.payoutAddress,
+        token: "USDC",
+        amount: numericAmount.toFixed(2),
+      };
     }
-
-    const wethBefore = await weth.balanceOf(operatorAddr);
-    const minOut = (BigInt(quote.amountOutWei) * 95n) / 100n;
-    const swapTx = await router.exactInputSingle(
-      {
-        tokenIn: CONFIG.usdcAddress,
-        tokenOut: CONFIG.wethAddress,
-        fee: quote.feeTier,
-        recipient: operatorAddr,
-        amountIn: amountUnits,
-        amountOutMinimum: minOut,
-        sqrtPriceLimitX96: 0,
-      },
-      await getSepoliaOverrides(600_000),
+  } catch (err) {
+    const failure = new Error(
+      `Your limit was charged, but the payment did not finish: ${redactSecrets(err?.message || String(err))}`,
     );
-    const swapRec = await swapTx.wait();
-    if (swapRec.status !== 1) {
-      throw new Error(`Uniswap swap failed: ${swapTx.hash}`);
-    }
-
-    const wethAfter = await weth.balanceOf(operatorAddr);
-    const wethReceived = wethAfter > wethBefore ? wethAfter - wethBefore : BigInt(quote.amountOutWei);
-
-    uniswapTx = {
-      tx: swapTx.hash,
-      href: `https://sepolia.etherscan.io/tx/${swapTx.hash}`,
-      amountInUsdc: numericAmount.toFixed(2),
-      amountOutWeth: formatUnits(wethReceived, 18),
-      feeTier: quote.feeTier,
-    };
-
-    // Unwrap WETH -> ETH and pay the exact ENS payout address
-    const unwrapTx = await weth.withdraw(wethReceived, await getSepoliaOverrides(120_000));
-    await unwrapTx.wait();
-
-    const payTx = await sepoliaWallet.sendTransaction({
-      to: ens.payoutAddress,
-      value: wethReceived,
-      ...(await getSepoliaOverrides(60_000)),
-    });
-    const payRec = await payTx.wait();
-    if (payRec.status !== 1) {
-      throw new Error(`ETH payout to ENS address failed: ${payTx.hash}`);
-    }
-
-    payoutTx = {
-      tx: payTx.hash,
-      href: `https://sepolia.etherscan.io/tx/${payTx.hash}`,
-      to: ens.payoutAddress,
-      token: "ETH",
-      amount: formatUnits(wethReceived, 18),
-    };
-  } else {
-    // Fallback if ENS record ever changes to USDC
-    const transferTx = await usdc.transfer(
-      ens.payoutAddress,
-      amountUnits,
-      await getSepoliaOverrides(120_000),
-    );
-    const transferRec = await transferTx.wait();
-    if (transferRec.status !== 1) {
-      throw new Error(`USDC payout failed: ${transferTx.hash}`);
-    }
-    payoutTx = {
-      tx: transferTx.hash,
-      href: `https://sepolia.etherscan.io/tx/${transferTx.hash}`,
-      to: ens.payoutAddress,
-      token: "USDC",
-      amount: numericAmount.toFixed(2),
-    };
+    failure.pending = { spendGateTx, amountUsdc: numericAmount, purpose, room, reason, progress };
+    throw failure;
   }
+  const { uniswapTx = null, payoutTx, quote } = progress;
 
   // 5. Stamp the paid receipt on Hedera HCS
   const hcsEvent =
@@ -544,20 +581,31 @@ export async function executeDoorCharge({
         ? "chase_escape_paid"
         : "shortcut_door_paid";
 
-  const hcsProof = await postHcsMessage({
-    app: "kiriko",
-    event: hcsEvent,
-    purpose,
-    sessionId,
-    room,
-    fixerEns: ens.ensName,
-    payoutTo: ens.payoutAddress,
-    payoutToken: ens.tokenSymbol,
-    amountUsdc: numericAmount.toFixed(2),
-    spendGateTx: spendTx.hash,
-    uniswapTx: uniswapTx?.tx,
-    payoutTx: payoutTx.tx,
-  });
+  if (!progress.hcsProof) {
+    try {
+      progress.hcsProof = await postHcsMessage({
+        app: "kiriko",
+        event: hcsEvent,
+        purpose,
+        sessionId,
+        room,
+        fixerEns: ens.ensName,
+        payoutTo: ens.payoutAddress,
+        payoutToken: ens.tokenSymbol,
+        amountUsdc: numericAmount.toFixed(2),
+        spendGateTx: spendHash,
+        uniswapTx: uniswapTx?.tx,
+        payoutTx: payoutTx.tx,
+      });
+    } catch (err) {
+      const failure = new Error(
+        `Your limit was charged and the money moved, but the receipt did not post: ${redactSecrets(err?.message || String(err))}`,
+      );
+      failure.pending = { spendGateTx, amountUsdc: numericAmount, purpose, room, reason, progress };
+      throw failure;
+    }
+  }
+  const hcsProof = progress.hcsProof;
 
   appendSessionEvent(sessionId, {
     type: purpose === "smoke_bomb" ? "smoke_bomb_paid" : purpose === "chase_escape" ? "chase_escape_paid" : "door_charge_paid",
@@ -576,6 +624,7 @@ export async function executeDoorCharge({
     allowed: true,
     purpose,
     status: "paid",
+    resumed: Boolean(resume),
     message:
       purpose === "smoke_bomb"
         ? "Smoke bomb delivered. Press G to use smoke."

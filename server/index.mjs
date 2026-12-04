@@ -6,8 +6,8 @@
  */
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CONFIG,
@@ -64,6 +64,37 @@ function readJsonIfExists(relPath) {
   }
 }
 
+const DIST = join(ROOT, "dist");
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".webp": "image/webp",
+};
+
+/** Serves the built game (dist/) so one service hosts both the game and its payment API. */
+function serveStatic(urlPath, res) {
+  if (!existsSync(DIST)) return false;
+  let rel = decodeURIComponent(urlPath);
+  if (rel.includes("..")) return false;
+  let file = join(DIST, rel);
+  if (!file.startsWith(DIST) || !existsSync(file) || !statSync(file).isFile()) {
+    file = join(DIST, "index.html"); // single-page app fallback
+  }
+  const ext = extname(file).toLowerCase();
+  const headers = { "content-type": MIME[ext] || "application/octet-stream" };
+  if (file.includes(`${join("dist", "assets")}`)) headers["cache-control"] = "public, max-age=31536000, immutable";
+  res.writeHead(200, headers);
+  res.end(readFileSync(file));
+  return true;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
@@ -79,6 +110,12 @@ const server = http.createServer(async (req, res) => {
   const path = url.pathname;
 
   try {
+    // Cheap liveness check for the host and the keepalive ping (no chain calls)
+    if (req.method === "GET" && path === "/healthz") {
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
     // Health & live status
     if (req.method === "GET" && (path === "/api/health" || path === "/api/status")) {
       const status = await getOperatorStatus();
@@ -179,7 +216,7 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 400, { live: true, error: checked.error });
         return;
       }
-      const { room, amountUsdc, purpose } = checked;
+      const requested = checked;
 
       if (!isLiveConfigured()) {
         sendJson(res, 503, {
@@ -196,14 +233,39 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      const result = await executeDoorCharge({
-        sessionId: session.sessionId,
-        agentAddress: session.agentAddress,
-        room,
-        amountUsdc,
-        reason,
-        purpose,
-      });
+      // If an earlier approved charge did not finish settling, finish that one first
+      // (no second spend is booked). Otherwise this is a fresh charge.
+      const resume = session.pending || null;
+      const { room, amountUsdc, purpose } = resume
+        ? { room: resume.room, amountUsdc: resume.amountUsdc, purpose: resume.purpose }
+        : requested;
+
+      let result;
+      try {
+        result = await executeDoorCharge({
+          sessionId: session.sessionId,
+          agentAddress: session.agentAddress,
+          room,
+          amountUsdc,
+          reason: resume?.reason ?? reason,
+          purpose,
+          resume,
+        });
+      } catch (err) {
+        if (err?.pending) {
+          session.pending = err.pending;
+          console.error("[kiriko-server] settlement pending:", redactSecrets(err.message));
+          sendJson(res, 502, {
+            live: true,
+            sessionId: session.sessionId,
+            retryable: true,
+            error: err.message,
+          });
+          return;
+        }
+        throw err;
+      }
+      session.pending = null;
 
       const purposeLabel =
         purpose === "smoke_bomb"
@@ -263,6 +325,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         live: true,
         sessionId: session.sessionId,
+        room,
         ...result,
       });
       return;
@@ -337,6 +400,8 @@ const server = http.createServer(async (req, res) => {
       });
       return;
     }
+
+    if (req.method === "GET" && !path.startsWith("/api/") && serveStatic(path, res)) return;
 
     sendJson(res, 404, { error: "Not found" });
   } catch (err) {

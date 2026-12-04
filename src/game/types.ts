@@ -66,6 +66,7 @@ export interface ChargeResponse {
   live: boolean;
   sessionId?: string;
   purpose?: ChargePurpose;
+  room?: number;
   allowed: boolean;
   status: "paid" | "blocked" | "revoked";
   message: string;

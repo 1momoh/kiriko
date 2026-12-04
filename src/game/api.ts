@@ -24,7 +24,9 @@ async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 60_0
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data?.error || `HTTP ${res.status}`);
+      const err = new Error(data?.error || `HTTP ${res.status}`) as Error & { retryable?: boolean };
+      err.retryable = Boolean(data?.retryable);
+      throw err;
     }
     return data as T;
   } finally {

@@ -15,7 +15,11 @@ npm run verify
 npm run build
 ```
 
+Needs Node 22.18 or newer.
+
 `npm run verify` runs local structural, naming, and safety checks plus optional read-only network checks against Hedera Testnet Mirror Node and Ethereum Sepolia public RPC.
+
+**Expected output:** the last line is `12/12 passed`. With no internet, the 5 network checks print `SKIP` and the last line is `7/12 passed (5 network skipped)`; the command still exits 0. `npm test` should print `pass 7` and `fail 0`.
 
 ---
 
@@ -49,7 +53,7 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
    - **Shortcut door:** Approach the **SHORTCUT** door and press **E** (or click **Pay $1.50 & open shortcut**). The backend reads `kirikoscout.eth` live on Sepolia ENS, approves `$1.50` on Hedera Spend-Gate `0.0.11720604`, swaps `USDC -> ETH` on Sepolia Uniswap v3 *before* opening the door, pays the ENS address, stamps HCS `0.0.11720140`, and opens the door with a clickable receipt link.
 2. **Room 2 (Laser room):**
    - The shared alarm timer keeps running. The AI helper sees the laser grid and demands an overcharge (`$6.50`, exceeding your remaining limit).
-   - Trying the bypass triggers Hedera Spend-Gate `OverspendBlocked` + an HCS refusal stamp. No Uniswap swap occurs. The HUD flashes **"Charge blocked. Take the stairs."**
+   - Trying the bypass triggers Hedera Spend-Gate `OverspendBlocked` + an HCS refusal stamp. No Uniswap swap occurs. The HUD says **"Charge blocked: over your limit. Fire the helper and grab the case yourself."**
    - Hit **FIRE** (`X` or the Alarm Red button) -> Hedera Spend-Gate `revoke()` turns off the helper's spend access on-chain + stamps HCS.
    - Weave through the alternating laser gaps, grab the **Case**, and reach the **EXIT** before the alarm runs out.
 

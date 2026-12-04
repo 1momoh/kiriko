@@ -6,13 +6,21 @@ Your AI helper can unlock shortcuts, sell smoke bombs, or offer a paid escape mi
 
 No wallet, no account, and no private keys in the browser.
 
+**The one mechanism:** the AI helper can only *ask* for money. A Hedera contract with a $5 limit decides, and the money can only go to the address in the helper's ENS name.
+
+**Why it matters:** an AI agent with a wallet and no hard limit can be talked out of its money. In November 2024 a player tricked the AI agent Freysa into sending its whole $47,000 prize pool with one clever message ([The Block](https://www.theblock.co/news/business/2024-11-29-human-player-outwits-freysa-ai-agent-in-47000-crypto-challenge-328747), [Cointelegraph](https://cointelegraph.com/news/crypto-user-convinced-ai-bot-transfer-47k)). In Kiriko, no message can do that: the limit lives in a contract, not in the prompt, and you can fire the helper at any time.
+
 ![Kiriko title card](docs/screenshots/kiriko-title.png)
 
 ![A guard spots the raccoon: the flashlight cone turns red, the goal is top left, the sprint bar is bottom left](docs/screenshots/kiriko-gameplay-chase.png)
 
-| Busted card | Win card | Guard patrol loop |
+| Busted card | Win card | Paused card |
 | --- | --- | --- |
-| ![Busted card](docs/screenshots/kiriko-busted.png) | ![Win card](docs/screenshots/kiriko-win.png) | ![Guard patrol loop](docs/screenshots/kiriko-guard-patrol.png) |
+| ![Busted card](docs/screenshots/kiriko-busted.png) | ![Win card](docs/screenshots/kiriko-win.png) | ![Paused card](docs/screenshots/kiriko-paused.png) |
+
+| Live: shortcut paid | Live: $6.50 grab refused | Guard patrol loop |
+| --- | --- | --- |
+| ![Live testnet: door paid](docs/screenshots/kiriko-live-door-paid.png) | ![Live testnet: overspend blocked](docs/screenshots/kiriko-live-overspend-blocked.png) | ![Guard patrol loop](docs/screenshots/kiriko-guard-patrol.png) |
 
 ---
 
@@ -27,11 +35,14 @@ npm run dev
 - With `.env` on the server machine, shortcut doors, smoke bombs, and chase escapes run **live on Sepolia + Hedera Testnet**.
 - Without `.env`, Kiriko automatically runs in clearly labelled **Practice mode** while displaying live recorded testnet receipts in **For judges**.
 
+Needs Node 22.18 or newer (CI uses Node 24).
+
 To verify the repository and live testnet contracts:
 
 ```bash
-npm run verify
-npm run build
+npm run verify   # expected last line: 12/12 passed (offline, the 5 network checks show SKIP: "7/12 passed (5 network skipped)")
+npm test         # expected: pass 7, fail 0 (helper prices and charge input checks)
+npm run build    # expected: "✓ built"
 ```
 
 See [JUDGES.md](JUDGES.md) for the 5-minute no-wallet judge walkthrough.
@@ -72,6 +83,24 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 
 ---
 
+## Judging criteria → evidence
+
+| Criterion | Evidence |
+| --- | --- |
+| Technicality | Two live testnet runs on 4 Dec, with Hedera spend-gate, HCS, ENS lookup, Uniswap swap and payout ([docs/live/live-test-2026-12-04.md](docs/live/live-test-2026-12-04.md)); `npm run verify`, `npm test`, CI |
+| Originality | The paid AI helper is a character in a stealth game. Its greed (the room 2 overcharge) is a game moment, and the chain refuses it |
+| Practicality | The same pattern (agent asks, contract decides, owner can fire) works for any AI agent that spends money. See the Freysa example above |
+| UX | Goal line always on screen, sentence-style action pills, Busted/Paused/win cards, no wallet, Practice mode with no setup |
+| Wow | A red flashlight cone, a $6.50 grab refused on Hedera in the middle of a heist, and a FIRE button that revokes on-chain |
+
+## Prize tracks (3 partners)
+
+| Partner | What in Kiriko fits the brief |
+| --- | --- |
+| **Hedera** ("an agent that earns more than it costs is a business") | The helper earns real fees ($1.50 shortcut, $1.20 smoke) under a $5 cap on spend-gate `0.0.11720604`. Its greedy $6.50 ask is refused on-chain, and FIRE revokes it. Every paid, refused and fired event goes to HCS `0.0.11720140`, so its books are public. The win card shows the helper's books (earned vs refused) |
+| **ENS** ("a name, a reputation, and a place to be found") | Name: `kirikoscout.eth`. Place to be found: its `addr` and `kiriko.payout` records are read live before every charge, and money can only go there. Reputation: its `kiriko.hedera` record points to its Hedera account, where its HCS history of paid and refused charges lives |
+| **Uniswap** | Every paid action swaps USDC → ETH on Sepolia v3 (QuoterV2 + SwapRouter02) *before* the door opens, because the helper's ENS record asks for ETH. Feedback in [FEEDBACK.md](FEEDBACK.md) |
+
 ## How the game uses all three sponsor rails
 
 | Sponsor rail | Why it is necessary in gameplay (not decoration) | Live contract / proof |
@@ -103,7 +132,7 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 - **Real vs simulated:**
   - **Real:** Hedera `KirikoSpendGate` (`0.0.11720604`), Hedera HCS topic (`0.0.11720140`), Sepolia ENSv2 resolver (`0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C`), Sepolia Uniswap v3 `QuoterV2` + `SwapRouter02`, and ETH payouts to `kirikoscout.eth`.
   - **Simulated / local:** The AI fixer policy (`src/game/fixerAi.ts`) is a deterministic local rule engine (no external LLM latency during 60fps gameplay), and **Practice mode** simulates spend-gate responses locally if the backend is offline.
-- **Honest limits:** Testnet only (Sepolia + Hedera Testnet). Live on-chain charges take ~15–25 seconds while Sepolia and Hedera confirm transactions (the game pauses the chase timer while a live charge confirms). Helper Town (the earlier 3D prototype) is archived under `archive/helper-town/`.
+- **Honest limits:** Testnet only (Sepolia + Hedera Testnet). A live paid door takes about 45–50 seconds while Hedera, Uniswap, the payout and HCS confirm; a refusal or FIRE takes about 10 seconds. The game freezes the alarm clock and guards while it waits. The spend-gate contract has no unit tests in this repo; it is checked by the live runs (approve, refuse, revoke) linked above. The app is not hosted yet, so judges run it locally (Practice mode needs no setup). The demo video is not recorded yet. Helper Town (the earlier 3D prototype) is archived under `archive/helper-town/`.
 
 ---
 
@@ -124,7 +153,7 @@ The background music is self-made. There is no audio file and no sample: `HeistM
 | `docs/game/STATUS.md`, `JUDGES.md`, `README.md`, `scripts/verify.mjs`, `docs/ai/game-pivot-and-backend-pass.md` | Gemini 4 Neon | Playbook documentation, status report, automated verification checks |
 | `contracts/KirikoSpendGate.sol`, `contracts/KirikoJob.sol`, `scripts/live/job-120.mjs`, `scripts/live/ens-payout-records.mjs`, `docs/brand/` | Earlier project passes (documented in `docs/ai/`) | Solidity contracts, 120 USDC live job scripts, Logo B brand assets |
 
-| `src/game/engine.ts` (guard patrol loops, sprint, click-to-throw, red cones, goal line, pause), `src/game/sound.ts` (`HeistMusic`), `src/App.tsx`, `src/components/ActionPill.tsx`, `src/styles.css`, `index.html`, `server/chain.mjs` (room 2 blocked message) | Grok Bot (AI assistant) | Gameplay and UI pass on 4 Dec: cream look, action pills, Busted/win/Paused cards, music, live testnet test runs. Notes in `docs/ai/ui-pass-2026-12-04.md` |
+| `src/game/engine.ts` (guard patrol loops, sprint, click-to-throw, red cones, goal line, pause), `src/game/sound.ts` (`HeistMusic`), `src/App.tsx`, `src/components/ActionPill.tsx`, `src/styles.css`, `index.html`, `server/chain.mjs` (room 2 blocked message), `server/validate.mjs`, `tests/*` | Grok Bot (AI assistant) | Gameplay and UI pass on 4 Dec: cream look, action pills, Busted/win/Paused cards, music, live testnet test runs. Notes in `docs/ai/ui-pass-2026-12-04.md` |
 | `docs/audits/*` | Codex, Gemini, DeepSeek | Review only. Scores and reasons from each auditor, kept as written |
 
 See `docs/ai/` for full pass notes.

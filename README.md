@@ -16,7 +16,7 @@
 
 ## Judges: start here (under 5 minutes, no wallet, no key)
 
-Demo mode uses clearly labelled mock job data and read-only links to live Hedera Testnet and Ethereum Sepolia explorers. You do not need a wallet, testnet funds, or any API keys.
+The first screen and the 3D town walk-through are a labelled practice replay, wired to live Hedera Testnet and Ethereum Sepolia receipts. You do not need a wallet, testnet funds, or any API keys.
 
 1. **Install dependencies** → run `npm install`
    - **Expected output:** exits `0` and installs Vite, React, and TypeScript packages.
@@ -24,18 +24,23 @@ Demo mode uses clearly labelled mock job data and read-only links to live Hedera
    - **Expected output:** prints per-check `PASS` lines (or `SKIP` for optional network checks if offline) and ends with a summary line such as `15/15 passed`, exiting `0`.
 3. **Build the production bundle** → run `npm run build`
    - **Expected output:** TypeScript check (`tsc -b`) and Vite bundle finish with `0` errors and write `dist/`.
-4. **Start the dashboard** → run `npm run dev` and open `http://localhost:5173`
-   - **Expected output:** you see the light editorial upside-down K layout designed for newcomers first:
-     - **First screen (main path — zero crypto words, ≥18px type):** leads with a real-life example (*"You need a job done: a report, a translation, a design. Kiriko hires a small team of AI helpers for you. You pay once. Each helper is paid only after it finishes its part, and no helper can spend more than you allowed."*), states the problem plainly (*"Today you cannot safely pay a team of AI helpers. You cannot be sure they did the work, or stop them overspending."*), and offers ONE big **"Start a job"** button that steps through a guided 4-step flow (`Step 1 of 4: you pay once` → `Step 2 of 4: your helpers are working` → `Step 3 of 4: one helper tries to overspend — Kiriko stops it` → `Step 4 of 4: they show they finished, and each is paid their own way`), alongside a 3-part visual story with original SVG illustrations and the **"Kiriko stops an overspend"** moment (respecting `prefers-reduced-motion`, no wallet needed).
+4. **Start the app (3D Helper Town + Judge fallback)** → run `npm run dev` and open `http://localhost:5173`
+   - **Expected output:** you see the grandma-safe first screen with **"Enter the town"** and **"Start a job"**, plus the full technical ledger below the fold:
+     - **3D Helper Town ("Enter the town" or `http://localhost:5173/?view=town`):** a walkable, sunlit Lagos-inspired 20 × 20 m courtyard in third person (WASD / arrow keys to walk, drag mouse to look, press **E** to interact). Walk to **Ada** to run the guided paid loop: pay once with practice money → Ada walks to the money-changing stall where an over-budget request flashes red and is blocked, then a cheaper spend goes through → Ada runs a real public list check (SHA-256 hashed) and stamps her card on the notice board → payout unlocks and the brushed-brass profit crown rises above her head → test the spending shutoff (revoke). A quiet **"For judges"** button opens the non-3D receipt view (and if WebGL cannot start, the app falls back to it automatically).
+     - **First screen (main path — zero crypto words, ≥18px type):** leads with a real-life example (*"You need a job done: a report, a translation, a design. Kiriko hires a small team of AI helpers for you. You pay once. Each helper is paid only after it finishes its part, and no helper can spend more than you allowed."*), states the problem plainly (*"Today you cannot safely pay a team of AI helpers. You cannot be sure they did the work, or stop them overspending."*), and offers **"Enter the town"** alongside the guided 4-step **"Start a job"** walkthrough.
      - **Below the fold ("For judges: how it works"):** the technical ledger (with *"See the details"* underneath) and plain-English tooltips on technical terms (ENS name, Hedera, Uniswap, proof-of-work log, HashScan, Sepolia), the upside-down K job rail with a quiet `Live testnet job` label, and both helper lanes (**kirikoscout.eth** in ETH and **kirikoscribe.eth** in USDC) with **Net profit** and **Margin** as the largest figures, live spend-gate rows, and clickable HashScan / Sepolia Etherscan links.
 
 ---
 
 ## Screenshots
 
-![Kiriko first screen: hire helpers, pay once, and start a job](docs/screenshots/first-screen.png)
+![Kiriko Helper Town: a sunny courtyard with Ada, Tunde, and the prompt Walk to Ada](docs/screenshots/town.png)
 
-The first screen uses everyday words and one big button, **Start a job**. No wallet or account is needed.
+The 3D town is the live demo. Click **Enter the town**, walk to Ada, and press **E** to give her a job. **For judges** opens the non-3D receipt view.
+
+![Kiriko first screen: hire helpers, pay once, enter the town, or start a job](docs/screenshots/first-screen.png)
+
+The first screen uses everyday words, **Enter the town**, and **Start a job**. No wallet or account is needed.
 
 ![The detailed job view for judges, with two helper lanes and profit figures](docs/screenshots/dashboard.png)
 
@@ -197,7 +202,8 @@ The playbook self-audit score is in [`docs/SELF-AUDIT.md`](docs/SELF-AUDIT.md).
 - **Start date:** Repository created empty after ETHGlobal Agentic Markets kickoff on **3 December 2026, 11:37 PM WAT**.
 - **Prior code:** None. All project code was written during the hackathon.
 - **Team:** Solo builder (`1momoh`).
-- **Libraries:** React 19, React DOM 19, Vite 6, TypeScript 5. Dev-only live scripts also use ethers 6, solc, and the Hedera SDK.
+- **Libraries:** React 19, React DOM 19, Vite 6, TypeScript 5, Three.js r187, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`. Dev-only live scripts also use ethers 6, solc, and the Hedera SDK.
+- **3D asset credits:** Characters and animations are **Microsoft Rocketbox** (MIT, © 2020 Microsoft; local web GLBs via `codepawl/rocketbox-avatars-glb`; official Rocketbox FBX clips). Courtyard sky HDRI is **Syferfontein 18d Clear PurSky** from **Poly Haven** (CC0). See [`docs/town/CREDITS.md`](docs/town/CREDITS.md) and [`docs/town/STATUS.md`](docs/town/STATUS.md).
 - **AI usage:** I used AI coding assistants to help scaffold the Vite/React app, refine the CSS layout, and draft documentation and verification scripts. Per-file AI notes, specs, and condensed prompts are recorded in [`docs/ai/README.md`](docs/ai/README.md). Commit messages omit AI tool names and `Co-authored-by` lines.
 - **Other entries:** Not submitted to any other hackathon.
 - **Hosting:** Not hosted yet. I plan to deploy the dashboard as a static site on **Render** (not Vercel).

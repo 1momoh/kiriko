@@ -48,7 +48,7 @@ const INITIAL_HUD: HudSnapshot = {
   paused: false,
   goalStep: 1,
   goalText: "1. Reach the shortcut door",
-  goalHint: "Or take the stairs (-5s)",
+  goalHint: "Free: take the stairs (-5s). Fast: pay the helper",
   score: 0,
   roomReached: 1,
   sprint: 1,
@@ -251,7 +251,9 @@ export function App() {
             ? "Charge blocked. No smoke bomb."
             : purpose === "chase_escape"
               ? "Charge blocked. Hide behind cover or hit FIRE."
-              : "Charge blocked. Take the stairs.",
+              : room === 2
+                ? "Charge blocked: over your limit. Fire the helper and grab the case yourself."
+                : "Charge blocked. Take the stairs.",
         );
       } else {
         const nextSpent = Number((current.spentUsdc + feeUsdc).toFixed(2));
@@ -811,6 +813,12 @@ export function App() {
                     <dt>Helper</dt>
                     <dd>{agentState.revoked ? "Fired (revoked)" : "Active"}</dd>
                   </div>
+                  <div>
+                    <dt>Helper's books</dt>
+                    <dd>
+                      Earned ${agentState.spentUsdc.toFixed(2)} · {hud.room2Blocked ? "$6.50 grab refused" : "nothing refused"}
+                    </dd>
+                  </div>
                 </dl>
 
                 {proofs.length > 0 && (
@@ -889,8 +897,10 @@ export function App() {
             onClick={() => void handleFireFixer()}
           />
 
+          {hud.phase !== "title" && (
           <p className="quiet-line">
-            ${agentState.capUsdc.toFixed(2)} limit registered{mode === "practice" ? " (practice)" : " on Hedera"} · $
+            Test money only, paid by Kiriko, not you. ${agentState.capUsdc.toFixed(2)} limit registered
+            {mode === "practice" ? " (practice)" : " on Hedera"} · $
             {agentState.remainingUsdc.toFixed(2)} left
             {limitReceipt?.href ? (
               <>
@@ -901,6 +911,7 @@ export function App() {
               </>
             ) : null}
           </p>
+          )}
           {latestReceipt && latestReceipt !== limitReceipt && (
             <p className="quiet-line">
               Last: {latestReceipt.label}

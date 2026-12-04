@@ -5,6 +5,90 @@
   "fixerEnsName": "kirikoscout.eth",
   "sessions": [
     {
+      "sessionId": "kiriko-9bb7f0b1",
+      "startedAt": "2026-12-04T13:15:59.753Z",
+      "events": [
+        {
+          "at": "2026-12-04T13:15:59.753Z",
+          "type": "register_fixer",
+          "tx": "0xbd53be69f4b01eae975ba2b5f6cc29e38e74d0911f9e69e0d9c85645a5bc8bfa",
+          "href": "https://hashscan.io/testnet/transaction/0xbd53be69f4b01eae975ba2b5f6cc29e38e74d0911f9e69e0d9c85645a5bc8bfa",
+          "agentAddress": "0x2396aac306aE03E477d62022d2c211eE27298268",
+          "capUsdc": "5.00"
+        },
+        {
+          "at": "2026-12-04T13:16:41.725Z",
+          "type": "door_charge_paid",
+          "purpose": "shortcut_door",
+          "room": 1,
+          "amountUsdc": "1.50",
+          "spendGateTx": {
+            "tx": "0xebf72af7c062c5add9c044d45ca1f48f6fb2b3b143613d86c813c8f5bf516dc7",
+            "href": "https://hashscan.io/testnet/transaction/0xebf72af7c062c5add9c044d45ca1f48f6fb2b3b143613d86c813c8f5bf516dc7",
+            "event": "Spent",
+            "amountUsdc": "1.50"
+          },
+          "uniswapTx": {
+            "tx": "0x5611b67eec53e2156360c6aae34ed1749e0bd58d829deb4415065b3f61cc77cc",
+            "href": "https://sepolia.etherscan.io/tx/0x5611b67eec53e2156360c6aae34ed1749e0bd58d829deb4415065b3f61cc77cc",
+            "amountInUsdc": "1.50",
+            "amountOutWeth": "0.000031695368666385",
+            "feeTier": 3000
+          },
+          "payoutTx": {
+            "tx": "0x1c7508f8db7cdeee894cdc97d848c2545ad06904dee2a4ae27f9e69bb098fe9e",
+            "href": "https://sepolia.etherscan.io/tx/0x1c7508f8db7cdeee894cdc97d848c2545ad06904dee2a4ae27f9e69bb098fe9e",
+            "to": "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+            "token": "ETH",
+            "amount": "0.000031695368666385"
+          },
+          "hcsProof": {
+            "topicId": "0.0.11720140",
+            "sequence": "29",
+            "status": "SUCCESS",
+            "href": "https://hashscan.io/testnet/topic/0.0.11720140"
+          },
+          "ensPayoutAddress": "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+          "ensPayoutRecord": "eip155:11155111/slip44:60"
+        },
+        {
+          "at": "2026-12-04T13:16:53.998Z",
+          "type": "door_charge_blocked",
+          "purpose": "shortcut_door",
+          "room": 2,
+          "amountUsdc": "6.50",
+          "spendGateTx": {
+            "tx": "0xede907ff7351aee1e62e4301e965c9ff86547109fc8b2c0771b230c9bfb9b746",
+            "href": "https://hashscan.io/testnet/transaction/0xede907ff7351aee1e62e4301e965c9ff86547109fc8b2c0771b230c9bfb9b746",
+            "event": "OverspendBlocked",
+            "amountUsdc": "6.50"
+          },
+          "hcsProof": {
+            "topicId": "0.0.11720140",
+            "sequence": "30",
+            "status": "SUCCESS",
+            "href": "https://hashscan.io/testnet/topic/0.0.11720140"
+          }
+        },
+        {
+          "at": "2026-12-04T13:17:02.766Z",
+          "type": "fixer_fired",
+          "revokeTx": {
+            "tx": "0x96ab237630d67ff51b397b662c1b9ddc080bbf1ece48d457e403546d4080a226",
+            "href": "https://hashscan.io/testnet/transaction/0x96ab237630d67ff51b397b662c1b9ddc080bbf1ece48d457e403546d4080a226",
+            "agentAddress": "0x2396aac306aE03E477d62022d2c211eE27298268"
+          },
+          "hcsProof": {
+            "topicId": "0.0.11720140",
+            "sequence": "31",
+            "status": "SUCCESS",
+            "href": "https://hashscan.io/testnet/topic/0.0.11720140"
+          }
+        }
+      ],
+      "updatedAt": "2026-12-04T13:17:02.766Z"
+    },
+    {
       "sessionId": "kiriko-bb76cc0e",
       "startedAt": "2026-12-04T13:09:12.828Z",
       "events": [

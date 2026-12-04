@@ -5,6 +5,56 @@
   "fixerEnsName": "kirikoscout.eth",
   "sessions": [
     {
+      "sessionId": "kiriko-bb76cc0e",
+      "startedAt": "2026-12-04T13:09:12.828Z",
+      "events": [
+        {
+          "at": "2026-12-04T13:09:12.828Z",
+          "type": "register_fixer",
+          "tx": "0x44bee34a0b6e952ba21aefc43d5d9cff2939cc7dcaf6c06a5ff43c58454ddc0a",
+          "href": "https://hashscan.io/testnet/transaction/0x44bee34a0b6e952ba21aefc43d5d9cff2939cc7dcaf6c06a5ff43c58454ddc0a",
+          "agentAddress": "0x99e257b7419b0a2A9D8fa6d814aCD5924EB509Cf",
+          "capUsdc": "5.00"
+        },
+        {
+          "at": "2026-12-04T13:09:52.763Z",
+          "type": "door_charge_paid",
+          "purpose": "shortcut_door",
+          "room": 1,
+          "amountUsdc": "1.50",
+          "spendGateTx": {
+            "tx": "0x0e1b82b66d659d16c33ed8a709de883c452f3a0223a38efa7eb3270022f24b3e",
+            "href": "https://hashscan.io/testnet/transaction/0x0e1b82b66d659d16c33ed8a709de883c452f3a0223a38efa7eb3270022f24b3e",
+            "event": "Spent",
+            "amountUsdc": "1.50"
+          },
+          "uniswapTx": {
+            "tx": "0x2942ed0a177746c2cd203da171109e3baf2aa8ef282854c38759affc23e67d65",
+            "href": "https://sepolia.etherscan.io/tx/0x2942ed0a177746c2cd203da171109e3baf2aa8ef282854c38759affc23e67d65",
+            "amountInUsdc": "1.50",
+            "amountOutWeth": "0.000031695507571137",
+            "feeTier": 3000
+          },
+          "payoutTx": {
+            "tx": "0xfaa1c444484c1dc35a179f9399d3140bd680de7fd7047804052375bcc3a6b387",
+            "href": "https://sepolia.etherscan.io/tx/0xfaa1c444484c1dc35a179f9399d3140bd680de7fd7047804052375bcc3a6b387",
+            "to": "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+            "token": "ETH",
+            "amount": "0.000031695507571137"
+          },
+          "hcsProof": {
+            "topicId": "0.0.11720140",
+            "sequence": "24",
+            "status": "SUCCESS",
+            "href": "https://hashscan.io/testnet/topic/0.0.11720140"
+          },
+          "ensPayoutAddress": "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+          "ensPayoutRecord": "eip155:11155111/slip44:60"
+        }
+      ],
+      "updatedAt": "2026-12-04T13:09:52.763Z"
+    },
+    {
       "sessionId": "kiriko-5cfc450a",
       "startedAt": "2026-12-04T12:53:40.504Z",
       "events": [

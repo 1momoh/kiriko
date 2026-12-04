@@ -1,65 +1,76 @@
-# Kiriko — Judge & Reviewer Guide
+# Kiriko — Judge Guide (5-Minute Verification, No Wallet Needed)
 
-This file is the machine-readable and human-readable entry point for evaluating **Kiriko** (ETHGlobal Agentic Markets, Classic track). No wallet, no testnet funds, and no API keys are required to run demo mode or verify the repository.
+**Product name:** Kiriko  
+**What it is:** A 2D stealth arcade game starring a clumsy raccoon in an oversized trench coat and mask. Duck behind cover, toss donuts to distract guards, buy a smoke bomb or unlock shortcuts from an AI helper under a live on-chain spending limit — and hit **FIRE** if it tries to overcharge you.
 
-## 5-Minute Verification Path (No Wallet, No API Key)
+Judges do **not** need a wallet, testnet funds, private keys, or an account.
 
-Run these commands from the repository root:
+---
+
+## 1. Run automated checks (30 seconds)
 
 ```bash
 npm install
 npm run verify
 npm run build
+```
+
+`npm run verify` runs local structural, naming, and safety checks plus optional read-only network checks against Hedera Testnet Mirror Node and Ethereum Sepolia public RPC.
+
+---
+
+## 2. Play Kiriko locally (2 minutes)
+
+```bash
 npm run dev
 ```
 
-### Expected Output
+This starts both the local payment backend (`http://localhost:8787`) and the Vite app (`http://localhost:5173`).
 
-1. **`npm run verify`** runs `node scripts/verify.mjs`.
-   - Checks required files (`LICENSE`, `JUDGES.md`, `docs/RULES-NOTES.md`, `.env.example`, `README.md`, `FEEDBACK.md`).
-   - Confirms `AGENTS.md` and `CLAUDE.md` do not exist.
-   - Checks dashboard source (`src/components/FirstScreen.tsx`, `src/App.tsx`, `src/mockJob.ts`) for the real-life hero example, plain problem line, `"Start a job"` button, 4-step everyday progress captions, 3-part visual story, `"Kiriko stops an overspend"` moment, zero crypto words on the main path, `"For judges: how it works"` below-the-fold ledger with plain tooltips, `Demo data` labelling, absence of `Phase 1` badges, and absence of placeholder IDs like `0.0.pending-a`.
-   - Runs optional read-only checks against Hedera Testnet Mirror Node for accounts `0.0.11720138`, `0.0.11720139`, and proof-of-work log `0.0.11720140`, plus Sepolia RPC for the job purse, job Uniswap swap, earlier pool test, and the spend-gate contract (network failures are reported as `SKIP` and do not fail offline runs).
-   - Prints a summary line such as `15/15 passed` (or `8/8 required passed (7 network skipped)` if offline) and exits with code `0`.
-2. **`npm run build`** runs `tsc -b && vite build` and exits `0`, writing the static bundle to `dist/`.
-3. **`npm run dev`** starts Vite on `http://localhost:5173`. Opening it shows:
-   - **3D Helper Town ("Enter the town" or `http://localhost:5173/?view=town`):** walkable Lagos-inspired 20 × 20 m courtyard with Microsoft Rocketbox avatars (Ada, Tunde, and the player). Walk to Ada (WASD / arrow keys) and press **E** to step through the full paid loop (practice replay wired to the live testnet receipts, plus a real browser SHA-256 list check, and an optional operator script `scripts/live/town-job.mjs`). Click **"For judges"** in the top-right corner at any time for the non-3D receipt view (also shown automatically if WebGL is unavailable).
-   - **Above the fold (main path — zero crypto words, ≥18px readable type):** the real-life example (*"You need a job done: a report, a translation, a design. Kiriko hires a small team of AI helpers for you. You pay once. Each helper is paid only after it finishes its part, and no helper can spend more than you allowed."*), the plain problem line (*"Today you cannot safely pay a team of AI helpers. You cannot be sure they did the work, or stop them overspending."*), **"Enter the town"**, and **"Start a job"** (guided 4-step flow, 3-part visual story, and **"Kiriko stops an overspend"** moment, with no wallet or key required).
-   - **Below the fold under "For judges: how it works" ("See the details"):** the technical ledger with plain-English tooltips on every technical term (ENS name, Hedera, Uniswap, proof-of-work log, HashScan, Sepolia), the upside-down K job rail (`JOB-001 · Sepolia pool depth report`, `120.00 USDC`, quiet `Live testnet job` label, 4-step progress strip), and two helper lanes (**kirikoscout.eth** in ETH, **kirikoscribe.eth** in USDC) with **Net profit** and **Margin** as the largest figures, live spend-gate rows, and clickable read-only links to live HashScan and Sepolia Etherscan records.
+- **With `.env` configured (operator machine / hosted backend):** The top badge shows **Live testnet**. Shortcut door payments, smoke bomb buys, paid chase escapes, overcharge blocks, HCS stamps, and **FIRE** revokes execute on real Sepolia + Hedera testnets.
+- **Without `.env` (clean clone on a judge's laptop):** The top badge automatically shows **Practice mode**. The full two-room game is immediately playable, and **For judges** shows the live recorded testnet receipts.
 
-## Environment Variables
+### Controls
+- **WASD / Arrow keys** — Move
+- **E / Space** — Pay & open shortcut door or take stairs
+- **F** — Toss a donut (distracts a patrolling or chasing guard)
+- **B** — Buy a smoke bomb from the AI helper (`$1.20`, real on-chain charge)
+- **G** — Use smoke bomb (breaks chases and blocks guard vision cones)
+- **X** (or Alarm Red **FIRE** button) — Fire the AI helper (on-chain `revoke`)
+- **R** — Retry · **M** — Mute / unmute audio
 
-**None are required for demo mode or `npm run verify`.**
+### What to watch in the two-room loop
+1. **Room 1 (Lobby):**
+   - **Chase & hide:** If the guard spots the raccoon, a 4.5-second chase starts (`"A guard is chasing you. Hide!"`). Duck behind crates or counters to break line of sight (`"You got away."`), or use the fixer's mid-chase **paid escape**.
+   - **Donuts:** Grab a donut in the lobby and press **F** (`"Toss a donut"`). The guard walks over and pauses to eat it (`"The guard stopped for a donut."`).
+   - **Smoke bomb:** Press **B** (or click **Buy smoke**) to buy a smoke bomb through the live ENS + Uniswap + Hedera spend-gate path; press **G** (`"Use smoke"`) to pop a smoke cloud that breaks chases and blocks vision cones.
+   - **Shortcut door:** Approach the **SHORTCUT** door and press **E** (or click **Pay $1.50 & open shortcut**). The backend reads `kirikoscout.eth` live on Sepolia ENS, approves `$1.50` on Hedera Spend-Gate `0.0.11720604`, swaps `USDC -> ETH` on Sepolia Uniswap v3 *before* opening the door, pays the ENS address, stamps HCS `0.0.11720140`, and opens the door with a clickable receipt link.
+2. **Room 2 (Laser room):**
+   - The shared alarm timer keeps running. The AI helper sees the laser grid and demands an overcharge (`$6.50`, exceeding your remaining limit).
+   - Trying the bypass triggers Hedera Spend-Gate `OverspendBlocked` + an HCS refusal stamp. No Uniswap swap occurs. The HUD flashes **"Charge blocked. Take the stairs."**
+   - Hit **FIRE** (`X` or the Alarm Red button) -> Hedera Spend-Gate `revoke()` turns off the helper's spend access on-chain + stamps HCS.
+   - Weave through the alternating laser gaps, grab the **Case**, and reach the **EXIT** before the alarm runs out.
 
-All variables in `.env.example` are optional and are only needed to re-run live testnet scripts. Demo mode and `npm run verify` need none of them:
+---
 
-| Variable | Default / Required for Demo | Purpose |
+## 3. Verify live testnet receipts (2 minutes)
+
+All transactions below are public testnet proofs (also saved in `docs/live/game-sessions.json` and `docs/live/job-120.json`):
+
+| Step | Network | Public Explorer Link |
 | --- | --- | --- |
-| `VITE_SEPOLIA_RPC_URL` | Not required | Ethereum Sepolia RPC endpoint for live Uniswap/ENS reads |
-| `SEPOLIA_DEPLOYER_PRIVATE_KEY` | Not required | Testnet-only signer for Sepolia scripts (never commit) |
-| `VITE_ENS_UNIVERSAL_RESOLVER_SEPOLIA` | Not required | Sepolia ENS Universal Resolver address |
-| `VITE_UNISWAP_V3_SWAP_ROUTER_SEPOLIA` | Not required | Sepolia Uniswap v3 SwapRouter address |
-| `HEDERA_NETWORK` | `testnet` (default) | Hedera network name |
-| `HEDERA_OPERATOR_ID` | Not required | Hedera Testnet operator account ID |
-| `HEDERA_OPERATOR_KEY` | Not required | Hedera Testnet operator private key (never commit) |
-| `HEDERA_HCS_TOPIC_ID` | `0.0.11720140` | Live proof-of-work log topic on Hedera Testnet |
-| `VITE_HASHSCAN_BASE_URL` | `https://hashscan.io/testnet` | HashScan explorer base URL |
+| Spend-Gate contract | Hedera Testnet | https://hashscan.io/testnet/contract/0.0.11720604 |
+| Proof / refusal HCS log | Hedera Testnet | https://hashscan.io/testnet/topic/0.0.11720140 |
+| ENSv2 Resolver (`kirikoscout.eth`) | Ethereum Sepolia | https://sepolia.etherscan.io/address/0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C |
+| Session 1 fixer registered (`$5.00` cap) | Hedera Testnet | https://hashscan.io/testnet/transaction/0xa5b4e201d7ca4ae1b4372d3465c223f46a9e78712873d5f44c442ea75bf3b5e1 |
+| Room 1 shortcut approved (`$1.50`) | Hedera Testnet | https://hashscan.io/testnet/transaction/0xfe09353bf85f8e4f7386fbaf9fc8d8b348ff5f94246434d3f8567e9eabd06de2 |
+| Room 1 shortcut Uniswap swap | Ethereum Sepolia | https://sepolia.etherscan.io/tx/0x869b2a53bd23dad6a3ae6ccb82899b874faf1be3ca70458866ba37681dfa38c0 |
+| Room 1 shortcut ETH payout | Ethereum Sepolia | https://sepolia.etherscan.io/tx/0x9ea5c7cb0b27abee452072d0c4e41bc5e652fdfd86a82680861aef80fa68012b |
+| Room 2 overcharge blocked (`$6.50`) | Hedera Testnet | https://hashscan.io/testnet/transaction/0x0fce7e84daae08b2fbeaab2fb8c67d75f86ff86fd08c9c7ef909acace75a0938 |
+| Room 2 helper FIRED (`revoke`) | Hedera Testnet | https://hashscan.io/testnet/transaction/0xf4766f5df1e690ab870c541cb508f644382545879b0a849dee03ec0e02663227 |
+| Session 2 smoke bomb approved (`$1.20`) | Hedera Testnet | https://hashscan.io/testnet/transaction/0xa7f3e19cb7fb949938f1ec160b5e89e98dfa0cfdc0dc9490b63f4fc83cb8effc |
+| Session 2 smoke bomb Uniswap swap | Ethereum Sepolia | https://sepolia.etherscan.io/tx/0xde02a3f988144aaa42f06658ced584ed3c61e53e8d80b58c0903e9e37622552b |
+| Session 2 smoke bomb ETH payout | Ethereum Sepolia | https://sepolia.etherscan.io/tx/0xe562eef1989efc47bbe5a8f7c0b78e9479d1f1bc632465b48889e70ec67de9f6 |
+| HCS receipts (seq 5, 6, 7, 8) | Hedera Testnet | https://hashscan.io/testnet/topic/0.0.11720140 |
 
-## Claims Table
-
-| Claim | Status | How to Check | Code / Evidence |
-| --- | --- | --- | --- |
-| Dashboard runs with no wallet and no API key (zero-crypto main path + guided 4-step job flow) | Live | `npm install && npm run dev`, open `http://localhost:5173`, click **Start a job** | `src/components/FirstScreen.tsx`, `src/App.tsx`, `src/mockJob.ts` |
-| Walkable 3D Helper Town + non-3D Judge fallback (Microsoft Rocketbox MIT, Poly Haven CC0) | Live (practice replay + real list check + operator script) | Click **Enter the town** (or open `/?view=town`), walk to Ada, press **E**; click **For judges** for non-3D links | `src/town/`, `scripts/live/town-job.mjs`, `docs/town/STATUS.md`, `docs/town/CREDITS.md` |
-| Profit and margin are the primary numbers per agent | Live (demo figures) | Inspect `.profit-hero` in both lanes on `http://localhost:5173` | `src/App.tsx`, `src/styles.css` |
-| Agent A & B Hedera Testnet accounts exist | Live on testnet | Open HashScan links or run `npm run verify` | `0.0.11720138`, `0.0.11720139` |
-| Hedera proof-of-work log topic exists | Live on testnet | Open HashScan topic `0.0.11720140` or run `npm run verify` | `0.0.11720140` |
-| 120 USDC job Uniswap swap executed on Sepolia | Live on testnet | Open Sepolia Etherscan tx `0x2b50…3265` (66 USDC → 0.001392 ETH) | `src/mockJob.ts`, `docs/live/job-120.json`, `verify:sepolia-job-swap-tx` |
-| Spend-gate cap, allow, revoke, and post-revoke reject | Live on Hedera Testnet | Open HashScan contract `0.0.11720604` and the linked spend txs | `contracts/KirikoSpendGate.sol`, `docs/live/job-120.json` |
-| ENS `kiriko.payout` records on both helper names | Live on Sepolia | Open the payout-record txs or `docs/live/ens-records.json` | `scripts/live/ens-payout-records.mjs` |
-
-## What Success Looks Like
-
-- `npm run verify` passes all required checks and exits `0`.
-- `npm run build` compiles TypeScript and builds `dist/` with zero errors.
-- A judge opening `http://localhost:5173` understands Kiriko in under 10 seconds, sees which items are demo data vs live testnet links, and can inspect live Hedera and Sepolia explorer records in one click.
+Preserved 120 USDC baseline job receipts remain intact in `docs/live/job-120.json` and `docs/live/ens-records.json`.

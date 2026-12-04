@@ -1,0 +1,126 @@
+{
+  "networkNote": "All links below are testnet only.",
+  "startedAt": "2026-12-03T23:46:16.399Z",
+  "job": {
+    "depositUsdc": "120",
+    "scoutShareUsdc": "66",
+    "scribeShareUsdc": "54",
+    "scoutPayoutToken": "ETH",
+    "scribePayoutToken": "USDC"
+  },
+  "accounts": {
+    "scout": "0x4a565457fc12fd8742cd2095369587e5ae8ec60e",
+    "scribe": "0xbca102454cd1856dfb98cf6b04547dce888f6edd",
+    "scoutHedera": "0.0.11720138",
+    "scribeHedera": "0.0.11720139",
+    "topic": "0.0.11720140",
+    "operator": "0xc524BDFecE44eEbE191CBd09f7ed7f7642e6A808"
+  },
+  "txs": {
+    "spendGateDeploy": {
+      "address": "0x84bee6B93471ead3D87dd295bE2179e740424930",
+      "tx": "0xde1cf539dd5e48e94e455fa4c4f2cc7a4980460fbc11702023956563745c28bc",
+      "href": "https://hashscan.io/testnet/contract/0.0.11720604",
+      "txHref": "https://hashscan.io/testnet/transaction/0xde1cf539dd5e48e94e455fa4c4f2cc7a4980460fbc11702023956563745c28bc",
+      "hederaContractId": "0.0.11720604",
+      "evmHref": "https://hashscan.io/testnet/contract/0x84bee6B93471ead3D87dd295bE2179e740424930"
+    },
+    "scoutOverspendBlocked": {
+      "tx": "0x39b2a6a80ad8b1e9e2f7651c4a432e0b7e2f2bccb52ced0fcb026b5e601e7d94",
+      "href": "https://hashscan.io/testnet/transaction/0x39b2a6a80ad8b1e9e2f7651c4a432e0b7e2f2bccb52ced0fcb026b5e601e7d94",
+      "allowed": false,
+      "event": "OverspendBlocked"
+    },
+    "scoutSpendAllowed": {
+      "tx": "0x79e461b3f5a5ca2ccb422671a31a4460d16d71736e1561c638eeccb5a523927b",
+      "href": "https://hashscan.io/testnet/transaction/0x79e461b3f5a5ca2ccb422671a31a4460d16d71736e1561c638eeccb5a523927b",
+      "allowed": true,
+      "amountUsd": "4.20"
+    },
+    "scribeSpendAllowed": {
+      "tx": "0xc52f3881db2e1a9a13ae92b5c2739d87f33119bc1c75d8a9cd084e9e358d58fd",
+      "href": "https://hashscan.io/testnet/transaction/0xc52f3881db2e1a9a13ae92b5c2739d87f33119bc1c75d8a9cd084e9e358d58fd",
+      "allowed": true,
+      "amountUsd": "3.10"
+    },
+    "scribeRevoked": {
+      "tx": "0x79b50477a72d52da6c20f49b4c886edcb5754603bfabc915b4bede7fe01c8481",
+      "href": "https://hashscan.io/testnet/transaction/0x79b50477a72d52da6c20f49b4c886edcb5754603bfabc915b4bede7fe01c8481"
+    },
+    "scribeRejectedAfterRevoke": {
+      "tx": "0x61b17e9ddb9b88be6dd348c7d4eee82b6228ecc02a004d92bfd64e630828ba59",
+      "href": "https://hashscan.io/testnet/transaction/0x61b17e9ddb9b88be6dd348c7d4eee82b6228ecc02a004d92bfd64e630828ba59",
+      "allowed": false
+    },
+    "jobDeploy": {
+      "address": "0x793B1E92F9aA152F42D49B4a627Ca72Dabb51840",
+      "tx": "0xbd173a6855deaaec3e154e93f179236e2b03589e8c1b0ca04c466f93d234cc9f",
+      "href": "https://sepolia.etherscan.io/address/0x793B1E92F9aA152F42D49B4a627Ca72Dabb51840",
+      "txHref": "https://sepolia.etherscan.io/tx/0xbd173a6855deaaec3e154e93f179236e2b03589e8c1b0ca04c466f93d234cc9f"
+    },
+    "deposit": {
+      "tx": "0xca0764fcfc107c27f9d8118a06db7f74588ad0889fe81a08a41474c3769c8266",
+      "href": "https://sepolia.etherscan.io/tx/0xca0764fcfc107c27f9d8118a06db7f74588ad0889fe81a08a41474c3769c8266",
+      "amountUsdc": "120"
+    },
+    "pullForSwap": {
+      "tx": "0x6644aa8d5cc59bb118870880bae272e344f97ba652609c2ea25baffd2e66e856",
+      "href": "https://sepolia.etherscan.io/tx/0x6644aa8d5cc59bb118870880bae272e344f97ba652609c2ea25baffd2e66e856",
+      "amountUsdc": "66"
+    },
+    "uniswapJobSwap": {
+      "tx": "0x2b503b616760211381816f78cd43f0701e1b3d770bfc6ccff0790a23bfb53265",
+      "href": "https://sepolia.etherscan.io/tx/0x2b503b616760211381816f78cd43f0701e1b3d770bfc6ccff0790a23bfb53265",
+      "fee": 3000,
+      "amountInUsdc": "66",
+      "amountOutWeth": "0.001392130679067377",
+      "note": "This swap is part of the 120 USDC job, not the earlier 0.005 ETH test."
+    },
+    "ethIntoJob": {
+      "tx": "0x946d5c8940ad6e062ff093e3dea8c3c063de339d9ad861fa4cc17d916a4ccfa5",
+      "href": "https://sepolia.etherscan.io/tx/0x946d5c8940ad6e062ff093e3dea8c3c063de339d9ad861fa4cc17d916a4ccfa5"
+    },
+    "scoutProof": {
+      "topic": "0.0.11720140",
+      "sequence": "3",
+      "status": "SUCCESS",
+      "href": "https://hashscan.io/testnet/topic/0.0.11720140"
+    },
+    "scribeProof": {
+      "topic": "0.0.11720140",
+      "sequence": "4",
+      "status": "SUCCESS",
+      "href": "https://hashscan.io/testnet/topic/0.0.11720140"
+    },
+    "payoutScoutEth": {
+      "tx": "0xa293eaf70e0920f763fe54db1ab97c8ad2705a727d854204c77aa9bfa9566fd7",
+      "href": "https://sepolia.etherscan.io/tx/0xa293eaf70e0920f763fe54db1ab97c8ad2705a727d854204c77aa9bfa9566fd7",
+      "to": "0x4a565457fc12fd8742cd2095369587e5ae8ec60e",
+      "proofRef": "Hedera proof-of-work log 0.0.11720140 sequence 3"
+    },
+    "payoutScribeUsdc": {
+      "tx": "0x61f33c644a3c909d401a8b56476cfc61a628e357a2b71182eceb991a7fd97b6b",
+      "href": "https://sepolia.etherscan.io/tx/0x61f33c644a3c909d401a8b56476cfc61a628e357a2b71182eceb991a7fd97b6b",
+      "to": "0xbca102454cd1856dfb98cf6b04547dce888f6edd",
+      "amountUsdc": "54",
+      "proofRef": "Hedera proof-of-work log 0.0.11720140 sequence 4"
+    }
+  },
+  "finishedAt": "2026-12-03T23:51:38.861Z",
+  "onChainSpendGateState": {
+    "contract": "0.0.11720604",
+    "readVia": "KirikoSpendGate.agents(address) on Hedera testnet JSON-RPC",
+    "scout": {
+      "address": "0x4a565457fc12fd8742cd2095369587e5ae8ec60e",
+      "capUsd": "8.00",
+      "spentUsd": "4.20",
+      "revoked": false
+    },
+    "scribe": {
+      "address": "0xbca102454cd1856dfb98cf6b04547dce888f6edd",
+      "capUsd": "6.00",
+      "spentUsd": "3.10",
+      "revoked": true
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "networkNote": "Ethereum Sepolia, ENSv2. Testnet only.",
+  "txs": {
+    "resolverDeploy": {
+      "address": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C",
+      "tx": "0xe9693c4f39fb08e0be8d5350eae58bdf631bcbd407b0e465c1fae05ce215332b",
+      "href": "https://sepolia.etherscan.io/address/0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C",
+      "txHref": "https://sepolia.etherscan.io/tx/0xe9693c4f39fb08e0be8d5350eae58bdf631bcbd407b0e465c1fae05ce215332b"
+    },
+    "setResolver_kirikoscout": {
+      "tx": "0x37a14394eeea4fd475270359da8ce0ae83442a2bd94d099d417240e9905c2298",
+      "href": "https://sepolia.etherscan.io/tx/0x37a14394eeea4fd475270359da8ce0ae83442a2bd94d099d417240e9905c2298",
+      "resolver": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C"
+    },
+    "setText_payout_kirikoscout": {
+      "tx": "0xe196036d9c9677888cec939abb89d22858294f7504e573ed26a01f55f01a1410",
+      "href": "https://sepolia.etherscan.io/tx/0xe196036d9c9677888cec939abb89d22858294f7504e573ed26a01f55f01a1410",
+      "value": "eip155:11155111/slip44:60"
+    },
+    "setText_hedera_kirikoscout": {
+      "tx": "0xeb80d9a00e07fc743fcab93d5ef88ed1d69eb29f3e0903481255b2267970eb9c",
+      "href": "https://sepolia.etherscan.io/tx/0xeb80d9a00e07fc743fcab93d5ef88ed1d69eb29f3e0903481255b2267970eb9c",
+      "value": "0.0.11720138"
+    },
+    "setAddr_kirikoscout": {
+      "tx": "0x8d014618bde0de74c5d3843c33ecb2a328b970ee4a47f9463c141a5f5fd9a428",
+      "href": "https://sepolia.etherscan.io/tx/0x8d014618bde0de74c5d3843c33ecb2a328b970ee4a47f9463c141a5f5fd9a428",
+      "addr": "0x4a565457fc12fd8742cd2095369587e5ae8ec60e"
+    },
+    "setResolver_kirikoscribe": {
+      "tx": "0x55eb53a9791f99c3a7ec29b1ee69eba79fda2cad269af6f961f8e2b117224ff7",
+      "href": "https://sepolia.etherscan.io/tx/0x55eb53a9791f99c3a7ec29b1ee69eba79fda2cad269af6f961f8e2b117224ff7",
+      "resolver": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C"
+    },
+    "setText_payout_kirikoscribe": {
+      "tx": "0xdf9c4aa96f09cbe816444a03a7f32ea1fbd077c818a410533b5bf1a93fb13165",
+      "href": "https://sepolia.etherscan.io/tx/0xdf9c4aa96f09cbe816444a03a7f32ea1fbd077c818a410533b5bf1a93fb13165",
+      "value": "eip155:11155111/erc20:0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
+    },
+    "setText_hedera_kirikoscribe": {
+      "tx": "0x33dafce755cc7ec34e30bdb860d3096f81dd5c3c5c95ea397c3037973db93fab",
+      "href": "https://sepolia.etherscan.io/tx/0x33dafce755cc7ec34e30bdb860d3096f81dd5c3c5c95ea397c3037973db93fab",
+      "value": "0.0.11720139"
+    },
+    "setAddr_kirikoscribe": {
+      "tx": "0xce1f09fe09110714c79d18ba225da8c429b6b885d7eff253975ddc93ee732a43",
+      "href": "https://sepolia.etherscan.io/tx/0xce1f09fe09110714c79d18ba225da8c429b6b885d7eff253975ddc93ee732a43",
+      "addr": "0xbca102454cd1856dfb98cf6b04547dce888f6edd"
+    }
+  },
+  "kirikoscout": {
+    "name": "kirikoscout.eth",
+    "payout": "eip155:11155111/slip44:60",
+    "hedera": "0.0.11720138",
+    "addr": "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+    "resolver": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C"
+  },
+  "kirikoscribe": {
+    "name": "kirikoscribe.eth",
+    "payout": "eip155:11155111/erc20:0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "hedera": "0.0.11720139",
+    "addr": "0xbCA102454cd1856Dfb98cf6b04547DCE888F6eDD",
+    "resolver": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C"
+  },
+  "finishedAt": "2026-12-03T23:55:38.513Z"
+}

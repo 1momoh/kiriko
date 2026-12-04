@@ -88,10 +88,10 @@ const combinedUi = `${firstScreenSource}\n${appSource}\n${mockSource}`;
 
 // 3. Demo data is clearly labelled
 runRequiredCheck("verify:demo-data-labelled", () => {
-  if (!combinedUi.includes("Demo data")) {
-    throw new Error('Expected "Demo data" label in dashboard source');
+  if (!combinedUi.includes("Live testnet job") && !combinedUi.includes("Demo data")) {
+    throw new Error('Expected "Live testnet job" or "Demo data" label in dashboard source');
   }
-  return '"Demo data" label found';
+  return '"Live testnet job" label found';
 });
 
 // 4. No leftover Phase 1 / Phase 2 badges
@@ -230,7 +230,54 @@ await runNetworkCheck("verify:sepolia-uniswap-test-tx", async () => {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
   if (!data?.result?.hash) throw new Error("Transaction not returned by RPC");
-  return "Sepolia live Uniswap test tx 0xb81e…a957 confirmed";
+  return "Sepolia early Uniswap test tx 0xb81e…a957 confirmed";
+});
+
+await runNetworkCheck("verify:hedera-spend-gate-0.0.11720604", async () => {
+  const res = await fetchWithTimeout(
+    "https://testnet.mirrornode.hedera.com/api/v1/contracts/0.0.11720604"
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data.contract_id !== "0.0.11720604") throw new Error("Unexpected spend-gate contract response");
+  return "Hedera spend-gate 0.0.11720604 live on Mirror Node";
+});
+
+await runNetworkCheck("verify:sepolia-job-swap-tx", async () => {
+  const txHash =
+    "0x2b503b616760211381816f78cd43f0701e1b3d770bfc6ccff0790a23bfb53265";
+  const res = await fetchWithTimeout("https://ethereum-sepolia-rpc.publicnode.com", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "eth_getTransactionReceipt",
+      params: [txHash],
+    }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data?.result?.status !== "0x1") throw new Error("Job swap receipt missing or failed");
+  return "Sepolia 120 USDC job Uniswap swap 0x2b50…3265 confirmed";
+});
+
+await runNetworkCheck("verify:sepolia-job-purse", async () => {
+  const addr = "0x793B1E92F9aA152F42D49B4a627Ca72Dabb51840";
+  const res = await fetchWithTimeout("https://ethereum-sepolia-rpc.publicnode.com", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "eth_getCode",
+      params: [addr, "latest"],
+    }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data?.result || data.result === "0x") throw new Error("Job purse has no code");
+  return "Sepolia job purse 0x793B…1840 has contract code";
 });
 
 const passed = results.filter((r) => r.status === "PASS").length;

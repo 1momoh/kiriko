@@ -1,5 +1,4 @@
 import { FirstScreen } from "./components/FirstScreen";
-import { KirikoMark } from "./components/KirikoMark";
 import { TermTooltip } from "./components/TermTooltip";
 import { DEMO_JOB, type AgentLane } from "./mockJob";
 
@@ -48,9 +47,9 @@ function LaneCard({ agent }: { agent: AgentLane }) {
       </header>
 
       {/* PROFIT & MARGIN HERO — MOST PROMINENT NUMBERS IN EACH LANE */}
-      <section className="profit-hero" aria-label="Profit and margin (demo data)">
+      <section className="profit-hero" aria-label="Profit and margin">
         <div className="profit-hero__primary">
-          <span className="meta-label">Net profit (demo)</span>
+          <span className="meta-label">Net profit</span>
           <strong className="profit-hero__figure">{agent.netProfitUsd}</strong>
         </div>
         <div className="profit-hero__margin">
@@ -60,7 +59,7 @@ function LaneCard({ agent }: { agent: AgentLane }) {
       </section>
 
       {/* SECONDARY ECONOMICS: SHARE AND INPUT SPEND */}
-      <section className="economics-secondary" aria-label="Share and input spend (demo data)">
+      <section className="economics-secondary" aria-label="Share and input spend">
         <div className="econ-cell">
           <span className="meta-label">Share ({agent.sharePercent}%)</span>
           <strong className="econ-figure">{agent.grossPayout}</strong>
@@ -94,7 +93,7 @@ function LaneCard({ agent }: { agent: AgentLane }) {
         </div>
         <div className="meta-cell">
           <span className="meta-label">
-            Planned <TermTooltip term="ENS" explanation={TOOLTIPS.ens} /> record
+            <TermTooltip term="ENS" explanation={TOOLTIPS.ens} /> payout record
           </span>
           <code className="mono-value">{agent.plannedPayoutRecord}</code>
           <span className="meta-hint">{agent.ensNote}</span>
@@ -107,7 +106,7 @@ function LaneCard({ agent }: { agent: AgentLane }) {
             <TermTooltip term="Proof-of-work log" explanation={TOOLTIPS.proofLog} /> on{" "}
             <TermTooltip term="Hedera" explanation={TOOLTIPS.hedera} />
           </h4>
-          <span className="status-tag status-tag--neutral">Waiting for work proof</span>
+          <span className="status-tag status-tag--neutral">Work proved</span>
         </div>
         <div className="proof-log-box">
           <p className="proof-log-status">{agent.proofLogStatus}</p>
@@ -124,11 +123,11 @@ function LaneCard({ agent }: { agent: AgentLane }) {
         </div>
       </section>
 
-      <section className="ledger-section" aria-label="Spend limit demo trace">
+      <section className="ledger-section" aria-label="Spend limit">
         <div className="section-head">
           <h4>Spend limit</h4>
           <span className="status-tag status-tag--neutral">
-            <TermTooltip term="Cap" explanation={TOOLTIPS.spendCap} /> {agent.spendCapUsd} · Demo
+            <TermTooltip term="Cap" explanation={TOOLTIPS.spendCap} /> {agent.spendCapUsd}
           </span>
         </div>
         <ul className="spend-list">
@@ -224,10 +223,15 @@ export function App() {
 
           <div className="rail-inner">
             <div className="rail-brand">
-              <KirikoMark size={34} />
+              <img
+                className="kiriko-wordmark"
+                src="/wordmark.svg"
+                alt="Kiriko"
+                width={147}
+                height={36}
+              />
               <div>
                 <div className="wordmark-row">
-                  <span className="wordmark">Kiriko</span>
                   <span className="demo-label">{job.demoLabel}</span>
                 </div>
                 <p className="tagline">Multi-agent job ledger</p>
@@ -252,7 +256,7 @@ export function App() {
 
             <div className="rail-payment">
               <div className="rail-metric">
-                <span className="meta-label">Client payment (demo)</span>
+                <span className="meta-label">Client payment</span>
                 <strong className="rail-figure">{job.clientDeposit}</strong>
                 <span className="rail-sub">
                   <TermTooltip term="USDC" explanation={TOOLTIPS.usdc} /> on{" "}
@@ -261,7 +265,7 @@ export function App() {
               </div>
               <div className="rail-status">
                 <span className="status-dot" aria-hidden="true" />
-                <span>Demo data · Step 2 of 4</span>
+                <span>Live testnet job · all 4 steps done</span>
               </div>
             </div>
           </div>

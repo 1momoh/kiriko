@@ -685,7 +685,7 @@ export function App() {
                 <p className="title-goal">Your goal: reach the door, grab the loot, get to the exit.</p>
                 <p className="title-sub">
                   Your AI helper can unlock shortcuts or sell smoke bombs — under a real spending
-                  limit you can revoke at any time. No wallet needed.
+                  limit you can revoke at any time. No wallet needed: it is test money, paid by Kiriko.
                 </p>
 
                 <div className="title-buttons">

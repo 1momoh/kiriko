@@ -1,382 +1,763 @@
-import { lazy, Suspense, useState } from "react";
-import { FirstScreen } from "./components/FirstScreen";
-import { TermTooltip } from "./components/TermTooltip";
-import { DEMO_JOB, type AgentLane } from "./mockJob";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { JudgeDrawer } from "./components/JudgeDrawer";
+import {
+  fetchBackendStatus,
+  fetchLiveQuote,
+  requestDoorCharge,
+  requestFireFixer,
+  startLiveSession,
+  type BackendStatus,
+} from "./game/api";
+import { KirikoEngine } from "./game/engine";
+import { arcadeSound } from "./game/sound";
+import type {
+  AgentGateState,
+  ChargePurpose,
+  EnsRecordInfo,
+  HudSnapshot,
+  ProofItem,
+  QuoteInfo,
+  RoomId,
+} from "./game/types";
 
-const TownExperience = lazy(() =>
-  import("./town/TownExperience").then((m) => ({ default: m.TownExperience })),
-);
-
-const TOOLTIPS = {
-  ens: "The agent's name tag — a human-readable name that stores how the agent wants to be paid.",
-  hedera: "The public receipt book where each agent's account and work receipts are recorded.",
-  uniswap: "The coin exchange that automatically converts one digital currency into another.",
-  proofLog: "A public timestamped checklist where an agent posts proof that its work is finished.",
-  hashscan: "A public website for looking up accounts and receipts on Hedera.",
-  sepolia: "A free practice network (testnet) used to try out payments without real money.",
-  usdc: "A digital dollar — one USDC is designed to equal one US dollar.",
-  eth: "Ether — a digital currency used on the Ethereum network.",
-  spendCap: "The most an agent is allowed to spend on its own.",
-  revoked: "Access turned off so the agent cannot spend any more.",
+const INITIAL_HUD: HudSnapshot = {
+  phase: "title",
+  room: 1,
+  alarmSecondsLeft: 65,
+  hasCase: false,
+  door1Open: false,
+  room2Blocked: false,
+  guardMode: "patrol",
+  chaseSecondsLeft: 0,
+  donutsHeld: 0,
+  smokeBombsHeld: 0,
+  smokeActive: false,
+  nearInteractable: "none",
+  fixer: {
+    action: "FAIR_OFFER",
+    feeUsdc: 1.5,
+    smokeFeeUsdc: 1.2,
+    chaseEscapeFeeUsdc: 1.25,
+    reason: "Ready to open the lobby shortcut ($1.50) or sell a smoke bomb ($1.20).",
+  },
+  promptText: "Sneak past the guard, grab a donut, or pay for the shortcut.",
+  bannerText: null,
+  bannerTone: "neutral",
+  runElapsedSeconds: 0,
 };
 
-function TokenWithTip({ token }: { token: string }) {
-  if (token === "ETH") {
-    return <TermTooltip term="ETH" explanation={TOOLTIPS.eth} />;
-  }
-  if (token === "USDC") {
-    return <TermTooltip term="USDC" explanation={TOOLTIPS.usdc} />;
-  }
-  return <>{token}</>;
-}
-
-function LaneCard({ agent }: { agent: AgentLane }) {
-  return (
-    <article className={`lane-panel lane-panel--${agent.id}`} aria-label={agent.ensName}>
-      <div className="lane-leg-cap" aria-hidden="true" />
-
-      <header className="lane-header">
-        <div>
-          <p className="eyebrow">{agent.legLabel}</p>
-          <h3 className="lane-ens">
-            <TermTooltip term={agent.ensName} explanation={TOOLTIPS.ens} />
-          </h3>
-          <p className="lane-role">{agent.role}</p>
-        </div>
-        <div className="payout-chip">
-          <span className="payout-chip__label">Paid in</span>
-          <strong className="payout-chip__token">
-            <TokenWithTip token={agent.payoutToken} />
-          </strong>
-        </div>
-      </header>
-
-      {/* PROFIT & MARGIN HERO — MOST PROMINENT NUMBERS IN EACH LANE */}
-      <section className="profit-hero" aria-label="Profit and margin">
-        <div className="profit-hero__primary">
-          <span className="meta-label">Net profit</span>
-          <strong className="profit-hero__figure">{agent.netProfitUsd}</strong>
-        </div>
-        <div className="profit-hero__margin">
-          <span className="meta-label">Margin</span>
-          <strong className="profit-hero__percent">{agent.marginPercent}</strong>
-        </div>
-      </section>
-
-      {/* SECONDARY ECONOMICS: SHARE AND INPUT SPEND */}
-      <section className="economics-secondary" aria-label="Share and input spend">
-        <div className="econ-cell">
-          <span className="meta-label">Share ({agent.sharePercent}%)</span>
-          <strong className="econ-figure">{agent.grossPayout}</strong>
-          <span className="econ-sub">{agent.grossUsd} gross</span>
-        </div>
-        <div className="econ-cell">
-          <span className="meta-label">Spent on inputs</span>
-          <strong className="econ-figure">{agent.inputSpendUsd}</strong>
-          <span className="econ-sub">
-            <TermTooltip term="Spend cap" explanation={TOOLTIPS.spendCap} /> {agent.spendCapUsd}
-          </span>
-        </div>
-      </section>
-
-      <p className="conversion-note">{agent.conversionNote}</p>
-
-      <div className="lane-meta-strip">
-        <div className="meta-cell">
-          <span className="meta-label">
-            <TermTooltip term="Hedera" explanation={TOOLTIPS.hedera} /> account (live)
-          </span>
-          <a
-            className="mono-link"
-            href={agent.hederaAccountHref}
-            target="_blank"
-            rel="noreferrer"
-            title={TOOLTIPS.hashscan}
-          >
-            {agent.hederaAccount} ↗
-          </a>
-        </div>
-        <div className="meta-cell">
-          <span className="meta-label">
-            <TermTooltip term="ENS" explanation={TOOLTIPS.ens} /> payout record
-          </span>
-          <code className="mono-value">{agent.plannedPayoutRecord}</code>
-          <span className="meta-hint">{agent.ensNote}</span>
-        </div>
-      </div>
-
-      <section className="ledger-section" aria-label="Proof-of-work log on Hedera">
-        <div className="section-head">
-          <h4>
-            <TermTooltip term="Proof-of-work log" explanation={TOOLTIPS.proofLog} /> on{" "}
-            <TermTooltip term="Hedera" explanation={TOOLTIPS.hedera} />
-          </h4>
-          <span className="status-tag status-tag--neutral">Work proved</span>
-        </div>
-        <div className="proof-log-box">
-          <p className="proof-log-status">{agent.proofLogStatus}</p>
-          <a
-            className="mono-link"
-            href={agent.proofLogTopicHref}
-            target="_blank"
-            rel="noreferrer"
-            title={TOOLTIPS.hashscan}
-          >
-            View live log {agent.proofLogTopicId} on{" "}
-            <TermTooltip term="HashScan" explanation={TOOLTIPS.hashscan} /> ↗
-          </a>
-        </div>
-      </section>
-
-      <section className="ledger-section" aria-label="Spend limit">
-        <div className="section-head">
-          <h4>Spend limit</h4>
-          <span className="status-tag status-tag--neutral">
-            <TermTooltip term="Cap" explanation={TOOLTIPS.spendCap} /> {agent.spendCapUsd}
-          </span>
-        </div>
-        <ul className="spend-list">
-          {agent.spendEvents.map((evt) => (
-            <li key={evt.id} className={`spend-row spend-row--${evt.status}`}>
-              <div className="spend-row__main">
-                <div className="spend-row__title-line">
-                  <span className="spend-row__title">{evt.label}</span>
-                  <span className={`status-tag status-tag--${evt.status}`}>
-                    {evt.status === "blocked" ? (
-                      "Blocked"
-                    ) : evt.status === "allowed" ? (
-                      "Allowed"
-                    ) : (
-                      <TermTooltip term="Revoked" explanation={TOOLTIPS.revoked} />
-                    )}
-                  </span>
-                </div>
-                <p className="spend-row__detail">{evt.detail}</p>
-                <p className="spend-row__reason">{evt.reason}</p>
-              </div>
-              <div className="spend-row__amount">
-                <strong>{evt.costUsd}</strong>
-                <span>limit {evt.capUsd}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="ledger-section" aria-label="Live testnet links">
-        <div className="section-head">
-          <h4>
-            Live <TermTooltip term="testnet" explanation={TOOLTIPS.sepolia} /> links
-          </h4>
-          <span className="meta-label">Read-only</span>
-        </div>
-        <div className="proof-grid">
-          {agent.liveLinks.map((link) => {
-            const linkTooltip = link.network.includes("HashScan")
-              ? TOOLTIPS.hashscan
-              : TOOLTIPS.sepolia;
-            return (
-              <a
-                key={link.label}
-                className="proof-link-row"
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                title={linkTooltip}
-              >
-                <div className="proof-link-row__top">
-                  <span className="proof-link-row__label">{link.label}</span>
-                  <span className="proof-link-row__net">{link.network}</span>
-                </div>
-                <span className="proof-link-row__value">{link.value} ↗</span>
-              </a>
-            );
-          })}
-        </div>
-      </section>
-    </article>
-  );
+function formatAlarm(seconds: number): string {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
 export function App() {
-  const [view, setView] = useState<"home" | "town">(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("view") === "town" || window.location.hash === "#town") {
-        return "town";
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const engineRef = useRef<KirikoEngine | null>(null);
+
+  const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
+  const [backendStatus, setBackendStatus] = useState<BackendStatus | null>(null);
+  const [mode, setMode] = useState<"live" | "practice">("practice");
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [startingSession, setStartingSession] = useState(false);
+  const [busyMessage, setBusyMessage] = useState<string | null>(null);
+  const [agentState, setAgentState] = useState<AgentGateState>({
+    agentAddress: "practice-fixer",
+    capUsdc: 5.0,
+    spentUsdc: 0,
+    remainingUsdc: 5.0,
+    revoked: false,
+    contractId: "0.0.11720604",
+    contractHref: "https://hashscan.io/testnet/contract/0.0.11720604",
+  });
+  const [ens, setEns] = useState<EnsRecordInfo | null>(null);
+  const [quote, setQuote] = useState<QuoteInfo | null>(null);
+  const [proofs, setProofs] = useState<ProofItem[]>([]);
+  const [latestReceipt, setLatestReceipt] = useState<ProofItem | null>(null);
+  const [judgeOpen, setJudgeOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
+
+  const modeRef = useRef(mode);
+  const sessionIdRef = useRef(sessionId);
+  const agentStateRef = useRef(agentState);
+  modeRef.current = mode;
+  sessionIdRef.current = sessionId;
+  agentStateRef.current = agentState;
+
+  const pushProof = useCallback((items: ProofItem[]) => {
+    setProofs((prev) => [...items, ...prev]);
+    if (items.length > 0) {
+      setLatestReceipt(items[0]);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const status = await fetchBackendStatus();
+      if (cancelled) return;
+      setBackendStatus(status);
+      if (status && status.mode === "live") {
+        setMode("live");
+        if (status.ens) setEns(status.ens);
+        try {
+          const q = await fetchLiveQuote(1.5);
+          if (!cancelled) {
+            setEns(q.ens);
+            setQuote(q.quote);
+          }
+        } catch {
+          // quote will be fetched when session starts
+        }
+      } else {
+        setMode("practice");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleFixerCharge = useCallback(
+    async (room: RoomId, feeUsdc: number, reason: string, purpose: ChargePurpose) => {
+      const engine = engineRef.current;
+      if (!engine) return;
+
+      const label =
+        purpose === "smoke_bomb"
+          ? "Smoke bomb"
+          : purpose === "chase_escape"
+            ? "Chase escape"
+            : `Room ${room} shortcut`;
+
+      if (modeRef.current === "live") {
+        engine.setCharging(
+          true,
+          `Checking limit & converting $${feeUsdc.toFixed(2)} for ${label.toLowerCase()}...`,
+        );
+        setBusyMessage(
+          `Checking Hedera spend limit & swapping $${feeUsdc.toFixed(2)} on Uniswap...`,
+        );
+
+        try {
+          const res = await requestDoorCharge({
+            sessionId: sessionIdRef.current,
+            room,
+            amountUsdc: feeUsdc,
+            reason,
+            purpose,
+          });
+
+          if (res.sessionId) setSessionId(res.sessionId);
+          if (res.agentState) setAgentState(res.agentState);
+          if (res.ens) setEns(res.ens);
+          if (res.quote) setQuote(res.quote);
+
+          const newProofs: ProofItem[] = [];
+          if (res.allowed) {
+            if (res.payoutTx) {
+              newProofs.push({
+                label: `${label}: paid ${res.ens?.ensName || "kirikoscout.eth"} (${res.payoutTx.token})`,
+                network: "Sepolia",
+                tx: res.payoutTx.tx,
+                href: res.payoutTx.href,
+              });
+            }
+            if (res.uniswapTx) {
+              newProofs.push({
+                label: `Uniswap swap $${res.uniswapTx.amountInUsdc} USDC -> ETH`,
+                network: "Sepolia",
+                tx: res.uniswapTx.tx,
+                href: res.uniswapTx.href,
+              });
+            }
+            if (res.spendGateTx) {
+              newProofs.push({
+                label: `Hedera spend-gate approved ($${res.spendGateTx.amountUsdc})`,
+                network: "Hedera Testnet",
+                tx: res.spendGateTx.tx,
+                href: res.spendGateTx.href,
+              });
+            }
+            if (res.hcsProof) {
+              newProofs.push({
+                label: `${label} stamped on HCS (#${res.hcsProof.sequence})`,
+                network: "Hedera HCS",
+                tx: `seq-${res.hcsProof.sequence}`,
+                href: res.hcsProof.href,
+              });
+            }
+            pushProof(newProofs);
+            engine.onFixerChargeResolved(room, purpose, true, res.message);
+          } else {
+            if (res.spendGateTx) {
+              newProofs.push({
+                label: `${label} blocked ($${res.spendGateTx.amountUsdc})`,
+                network: "Hedera Testnet",
+                tx: res.spendGateTx.tx,
+                href: res.spendGateTx.href,
+              });
+            }
+            if (res.hcsProof) {
+              newProofs.push({
+                label: `Refusal stamped on HCS (#${res.hcsProof.sequence})`,
+                network: "Hedera HCS",
+                tx: `seq-${res.hcsProof.sequence}`,
+                href: res.hcsProof.href,
+              });
+            }
+            pushProof(newProofs);
+            engine.onFixerChargeResolved(room, purpose, false, res.message);
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Testnet request failed";
+          engine.onFixerChargeResolved(room, purpose, false, `Network error: ${msg}`);
+        } finally {
+          setBusyMessage(null);
+        }
+        return;
+      }
+
+      // Practice mode fallback (clearly labelled)
+      const current = agentStateRef.current;
+      if (current.revoked || feeUsdc > current.remainingUsdc) {
+        pushProof([
+          {
+            label: `Practice: ${label} ($${feeUsdc.toFixed(2)}) blocked`,
+            network: "Practice mode",
+            tx: `practice-block-${Date.now()}`,
+            href: "",
+            isPractice: true,
+          },
+        ]);
+        engine.onFixerChargeResolved(
+          room,
+          purpose,
+          false,
+          purpose === "smoke_bomb"
+            ? "Charge blocked. No smoke bomb."
+            : purpose === "chase_escape"
+              ? "Charge blocked. Hide behind cover or hit FIRE."
+              : "Charge blocked. Take the stairs.",
+        );
+      } else {
+        const nextSpent = Number((current.spentUsdc + feeUsdc).toFixed(2));
+        const nextRem = Number(Math.max(0, current.capUsdc - nextSpent).toFixed(2));
+        setAgentState({
+          ...current,
+          spentUsdc: nextSpent,
+          remainingUsdc: nextRem,
+        });
+        pushProof([
+          {
+            label: `Practice: ${label} ($${feeUsdc.toFixed(2)}) paid`,
+            network: "Practice mode",
+            tx: `practice-pay-${Date.now()}`,
+            href: "",
+            isPractice: true,
+          },
+        ]);
+        engine.onFixerChargeResolved(room, purpose, true);
+      }
+    },
+    [pushProof],
+  );
+
+  const handleFireFixer = useCallback(async () => {
+    const current = agentStateRef.current;
+    if (current.revoked) return;
+
+    if (modeRef.current === "live" && sessionIdRef.current) {
+      setBusyMessage("Revoking helper on Hedera spend-gate...");
+      try {
+        const res = await requestFireFixer({
+          sessionId: sessionIdRef.current,
+          reason: "Player clicked FIRE",
+        });
+        if (res.agentState) {
+          setAgentState(res.agentState);
+        } else {
+          setAgentState((prev) => ({ ...prev, revoked: true }));
+        }
+        const items: ProofItem[] = [];
+        if (res.revokeTx) {
+          items.push({
+            label: "Helper FIRED (revoked on-chain)",
+            network: "Hedera Testnet",
+            tx: res.revokeTx.tx,
+            href: res.revokeTx.href,
+          });
+        }
+        if (res.hcsProof) {
+          items.push({
+            label: `Revocation stamped on HCS (#${res.hcsProof.sequence})`,
+            network: "Hedera HCS",
+            tx: `seq-${res.hcsProof.sequence}`,
+            href: res.hcsProof.href,
+          });
+        }
+        pushProof(items);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Revoke failed";
+        engineRef.current?.showBanner(`Revoke error: ${msg}`, "danger", 4000);
+      } finally {
+        setBusyMessage(null);
+      }
+      return;
+    }
+
+    setAgentState((prev) => ({ ...prev, revoked: true }));
+    pushProof([
+      {
+        label: "Practice: Helper fired (spend access off)",
+        network: "Practice mode",
+        tx: `practice-fire-${Date.now()}`,
+        href: "",
+        isPractice: true,
+      },
+    ]);
+  }, [pushProof]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const engine = new KirikoEngine(canvas, {
+      onHudUpdate: (snapshot) => setHud(snapshot),
+      onRequestFixerCharge: (room, fee, reason, purpose) => {
+        void handleFixerCharge(room, fee, reason, purpose);
+      },
+      onRequestFireFixer: () => {
+        void handleFireFixer();
+      },
+    });
+    engineRef.current = engine;
+    engine.startLoop();
+
+    return () => {
+      engine.destroy();
+      engineRef.current = null;
+    };
+  }, [handleFixerCharge, handleFireFixer]);
+
+  useEffect(() => {
+    engineRef.current?.syncExternalState({
+      capUsdc: agentState.capUsdc,
+      spentUsdc: agentState.spentUsdc,
+      revoked: agentState.revoked,
+      liveQuoteWeth: quote?.amountOutWeth ?? null,
+    });
+  }, [agentState, quote]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "m") {
+        setMuted((prev) => {
+          const next = !prev;
+          arcadeSound.muted = next;
+          return next;
+        });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const startGame = async (preferPractice = false) => {
+    setStartingSession(true);
+    setProofs([]);
+    setLatestReceipt(null);
+
+    if (!preferPractice && backendStatus?.mode === "live") {
+      try {
+        setBusyMessage("Registering $5.00 spend limit on Hedera...");
+        const started = await startLiveSession(5.0);
+        setMode("live");
+        setSessionId(started.sessionId);
+        setAgentState(started.agentState);
+        setEns(started.ens);
+        setQuote(started.quote);
+        pushProof([
+          {
+            label: "Session $5.00 spend limit registered",
+            network: "Hedera Testnet",
+            tx: started.registerTx.tx,
+            href: started.registerTx.href,
+          },
+        ]);
+        engineRef.current?.startNewRun();
+        setStartingSession(false);
+        setBusyMessage(null);
+        return;
+      } catch {
+        // Fall back gracefully to practice mode if testnet RPC times out
       }
     }
-    return "home";
-  });
-  const job = DEMO_JOB;
-  const [agentA, agentB] = job.agents;
 
-  if (view === "town") {
-    return (
-      <Suspense
-        fallback={
-          <div className="town-loading">
-            <p>Opening Kiriko Helper Town…</p>
-          </div>
-        }
-      >
-        <TownExperience onExitToHome={() => setView("home")} />
-      </Suspense>
-    );
-  }
+    setMode("practice");
+    setSessionId(null);
+    setAgentState({
+      agentAddress: "practice-fixer",
+      capUsdc: 5.0,
+      spentUsdc: 0,
+      remainingUsdc: 5.0,
+      revoked: false,
+      contractId: "0.0.11720604",
+      contractHref: "https://hashscan.io/testnet/contract/0.0.11720604",
+    });
+    engineRef.current?.startNewRun();
+    setStartingSession(false);
+    setBusyMessage(null);
+  };
+
+  const retryRun = () => {
+    if (mode === "live" && (agentState.revoked || agentState.spentUsdc > 0)) {
+      void startGame(false);
+    } else {
+      engineRef.current?.startNewRun();
+    }
+  };
+
+  const isLowTime = hud.phase === "playing" && hud.alarmSecondsLeft <= 10;
+  const isChased = hud.phase === "playing" && hud.room === 1 && hud.guardMode === "chase";
+  const showFail = hud.phase === "caught" || hud.phase === "laser_hit" || hud.phase === "timeout";
+  const showEscaped = hud.phase === "escaped";
 
   return (
-    <div className="page-shell">
-      {/* ABOVE THE FOLD: PLAIN-ENGLISH FIRST SCREEN */}
-      <FirstScreen onEnterTown={() => setView("town")} />
-
-      {/* BELOW THE FOLD: TECHNICAL LEDGER FOR JUDGES */}
-      <section id="details" className="details-section" aria-labelledby="details-heading">
-        <div className="details-intro">
-          <div>
-            <h2 id="details-heading" className="details-heading">
-              For judges: how it works
-            </h2>
-            <p className="details-sub">
-              <strong>See the details</strong> — a closer look at one sample job. Hover or focus
-              any underlined word for a plain-English explanation.
-            </p>
-          </div>
-          <span className="demo-label">{job.demoLabel}</span>
+    <div className="arcade-shell">
+      {/* TOP HUD PANEL — solid Ink, off the playfield */}
+      <header className="hud-top">
+        <div className="hud-brand">
+          <img src="/logo.svg" alt="" className="hud-logo" width={28} height={28} />
+          <span className="hud-title">Kiriko</span>
+          <span className={`mode-pill mode-pill--${mode}`}>
+            {mode === "live" ? "Live testnet" : "Practice mode"}
+          </span>
         </div>
 
-        {/* TOP BAR OF THE UPSIDE-DOWN K: THE JOB RAIL */}
-        <header className="k-top-rail">
-          <div className="k-rail-bar" aria-hidden="true" />
+        <div className="hud-status-group">
+          <span className="hud-room-tag">
+            {hud.room === 1 ? "Room 1 · Lobby" : "Room 2 · Laser room"}
+          </span>
 
-          <div className="rail-inner">
-            <div className="rail-brand">
-              <img
-                className="kiriko-wordmark"
-                src="/wordmark.svg"
-                alt="Kiriko"
-                width={147}
-                height={36}
-              />
-              <div>
-                <div className="wordmark-row">
-                  <span className="demo-label">{job.demoLabel}</span>
-                </div>
-                <p className="tagline">Multi-agent job ledger</p>
-              </div>
-            </div>
-
-            <div className="rail-job">
-              <p className="eyebrow">
-                {job.id} ·{" "}
-                <a
-                  className="eyebrow-link"
-                  href={job.proofLogTopicHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={TOOLTIPS.proofLog}
-                >
-                  Proof-of-work log {job.proofLogTopicId} ↗
-                </a>
-              </p>
-              <h3 className="job-title">{job.title}</h3>
-            </div>
-
-            <div className="rail-payment">
-              <div className="rail-metric">
-                <span className="meta-label">Client payment</span>
-                <strong className="rail-figure">{job.clientDeposit}</strong>
-                <span className="rail-sub">
-                  <TermTooltip term="USDC" explanation={TOOLTIPS.usdc} /> on{" "}
-                  <TermTooltip term="Sepolia" explanation={TOOLTIPS.sepolia} />
-                </span>
-              </div>
-              <div className="rail-status">
-                <span className="status-dot" aria-hidden="true" />
-                <span>Live testnet job · all 4 steps done</span>
-              </div>
-            </div>
+          <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
+            {hud.hasCase && (
+              <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={24} height={24} />
+            )}
+            <span>Alarm in {formatAlarm(hud.alarmSecondsLeft)}</span>
           </div>
 
-          {/* 4-STEP PROGRESS STRIP */}
-          <ol className="progress-strip" aria-label="Job settlement progress">
-            {job.progressSteps.map((step, index) => (
-              <li
-                key={step.id}
-                className={`progress-step progress-step--${step.state}`}
-                aria-current={step.state === "current" ? "step" : undefined}
-              >
-                <span className="progress-step__index" aria-hidden="true">
-                  {step.state === "done" ? "✓" : index + 1}
-                </span>
-                <div className="progress-step__body">
-                  <span className="progress-step__label">
-                    {step.id === "swapped" ? (
-                      <>
-                        Swapped on <TermTooltip term="Uniswap" explanation={TOOLTIPS.uniswap} />
-                      </>
-                    ) : step.id === "proven" ? (
-                      <>
-                        Work proven on <TermTooltip term="Hedera" explanation={TOOLTIPS.hedera} />
-                      </>
-                    ) : (
-                      step.label
-                    )}
-                  </span>
-                  <span className="progress-step__detail">{step.detail}</span>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </header>
+          {isChased && (
+            <div className="hud-chase-pill" role="alert">
+              Chase {hud.chaseSecondsLeft.toFixed(1)}s — Hide!
+            </div>
+          )}
 
-        {/* JOINT + TWO DOWNWARD LEGS OF THE UPSIDE-DOWN K */}
-        <div className="k-joint-band" aria-label="Payment conversion and split joint">
-          <svg
-            className="k-joint-svg"
-            viewBox="0 0 1000 120"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <line className="k-path k-stem" x1="500" y1="0" x2="500" y2="34" />
-            <path className="k-path k-leg-left" d="M 500 34 L 250 120" />
-            <path className="k-path k-leg-right" d="M 500 34 L 750 120" />
-            <circle className="k-joint-node" cx="500" cy="34" r="7" />
-          </svg>
-
-          <div className="k-joint-caption">
-            <span className="joint-label">The split</span>
-            <span className="joint-detail">
-              One 120 <TermTooltip term="USDC" explanation={TOOLTIPS.usdc} /> payment splits into
-              two payout lanes after{" "}
-              <TermTooltip term="Uniswap" explanation={TOOLTIPS.uniswap} /> conversion.
+          <div className="hud-budget">
+            <span>
+              ${agentState.remainingUsdc.toFixed(2)} left of ${agentState.capUsdc.toFixed(2)} limit
             </span>
           </div>
         </div>
 
-        {/* TWO AGENT PAYOUT LANES */}
-        <main className="k-lanes" aria-label="Agent payout lanes">
-          <LaneCard agent={agentA} />
-          <LaneCard agent={agentB} />
-        </main>
+        <div className="hud-actions">
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => {
+              const next = !muted;
+              setMuted(next);
+              arcadeSound.muted = next;
+            }}
+          >
+            {muted ? "Sound off" : "Sound on"}
+          </button>
+          <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>
+            For judges
+          </button>
+        </div>
+      </header>
 
-        <footer className="page-footer">
-          <p>{job.footerNote}</p>
-          <p className="footer-links">
-            <a
-              href={job.uniswapTestTx.href}
-              target="_blank"
-              rel="noreferrer"
-              title={TOOLTIPS.uniswap}
-            >
-              {job.uniswapTestTx.label} ↗
-            </a>{" "}
-            <span>({job.uniswapTestTx.detail})</span>
-          </p>
-        </footer>
-      </section>
+      {/* PLAYFIELD STAGE */}
+      <main className="stage-wrap">
+        <div className="canvas-frame">
+          <canvas ref={canvasRef} className="game-canvas" aria-label="Kiriko 2D arcade playfield" />
+
+          {/* TITLE OVERLAY */}
+          {hud.phase === "title" && (
+            <div className="stage-overlay">
+              <div className="title-card">
+                <img
+                  src="/game/title@2x.png"
+                  alt="Kiriko"
+                  className="title-lockup"
+                  width={360}
+                  height={88}
+                />
+                <p className="title-pitch">
+                  Play a clumsy raccoon in an oversized trench coat. Duck behind cover, toss donuts,
+                  grab the case, and escape before the alarm runs out.
+                </p>
+                <p className="title-sub">
+                  Your AI helper can unlock shortcuts or sell smoke bombs — under a real spending
+                  limit you can revoke at any time. No wallet needed.
+                </p>
+
+                <div className="title-buttons">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={startingSession}
+                    onClick={() => void startGame(false)}
+                  >
+                    {startingSession
+                      ? "Starting session..."
+                      : backendStatus?.mode === "live"
+                        ? "Play Kiriko (Live testnet)"
+                        : "Play Kiriko"}
+                  </button>
+                  {backendStatus?.mode === "live" && (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      disabled={startingSession}
+                      onClick={() => void startGame(true)}
+                    >
+                      Practice mode
+                    </button>
+                  )}
+                </div>
+
+                <div className="controls-legend">
+                  <span>WASD / Arrows: Move</span>
+                  <span>E: Door / Stairs</span>
+                  <span>F: Toss donut</span>
+                  <span>G: Use smoke</span>
+                  <span>B: Buy smoke</span>
+                  <span>X: Fire helper</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CHARGING / ON-CHAIN WAIT TOAST */}
+          {busyMessage && hud.phase !== "title" && (
+            <div className="stage-toast" role="status" aria-live="polite">
+              <span className="spinner-dot" />
+              <span>{busyMessage}</span>
+            </div>
+          )}
+
+          {/* FAIL OVERLAY */}
+          {showFail && (
+            <div className="stage-overlay">
+              <div className="result-card result-card--fail">
+                <h2>
+                  {hud.phase === "caught"
+                    ? "They caught you. Try again."
+                    : hud.phase === "laser_hit"
+                      ? "You tripped a laser."
+                      : "The alarm went off."}
+                </h2>
+                <p className="result-copy">
+                  {hud.phase === "caught"
+                    ? "Duck behind crates or counters to break the chase, toss a donut (F), or pop smoke (G)."
+                    : hud.phase === "laser_hit"
+                      ? "Use the center gap or outer aisles while the beam is dark."
+                      : "Use the Room 1 shortcut door to save time on the shared clock."}
+                </p>
+                <button type="button" className="btn-primary" onClick={retryRun}>
+                  Try again (R)
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ESCAPE OVERLAY */}
+          {showEscaped && (
+            <div className="stage-overlay">
+              <div className="result-card result-card--win">
+                <h2>Escaped with the case!</h2>
+                <p className="result-copy">
+                  Time left: <strong>{formatAlarm(hud.alarmSecondsLeft)}</strong> · Spent:{" "}
+                  <strong>
+                    ${agentState.spentUsdc.toFixed(2)} / ${agentState.capUsdc.toFixed(2)}
+                  </strong>{" "}
+                  · Helper:{" "}
+                  <strong>{agentState.revoked ? "Fired (revoked)" : "Active"}</strong>
+                </p>
+
+                {proofs.length > 0 && (
+                  <div className="win-proofs">
+                    {proofs.slice(0, 5).map((p, idx) => (
+                      <div key={`${p.tx}-${idx}`} className="win-proof-row">
+                        <span>{p.label}</span>
+                        {p.href ? (
+                          <a href={p.href} target="_blank" rel="noreferrer">
+                            View tx ↗
+                          </a>
+                        ) : (
+                          <span>Practice</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="title-buttons">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => void startGame(mode === "practice")}
+                  >
+                    Play again (R)
+                  </button>
+                  <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>
+                    All receipts
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* BOTTOM HUD PANEL — solid Ink, 18px+ plain words, fixed FIRE control */}
+      <footer className="hud-bottom">
+        <div className="hud-prompt-col">
+          <div className={`hud-prompt hud-prompt--${hud.bannerTone}`}>
+            {hud.bannerText || hud.promptText}
+          </div>
+
+          <div className="hud-context-buttons">
+            {hud.phase === "playing" && isChased && !agentState.revoked && (
+              <button
+                type="button"
+                className="btn-amber-sm"
+                disabled={Boolean(busyMessage)}
+                onClick={() => engineRef.current?.triggerChaseEscape()}
+              >
+                Pay ${hud.fixer.chaseEscapeFeeUsdc.toFixed(2)} to escape chase
+              </button>
+            )}
+
+            {hud.phase === "playing" && hud.room === 1 && !hud.door1Open && (
+              <button
+                type="button"
+                className="btn-amber-sm"
+                disabled={Boolean(busyMessage)}
+                onClick={() => engineRef.current?.triggerHudShortcutCharge()}
+              >
+                Pay ${hud.fixer.feeUsdc.toFixed(2)} &amp; open shortcut [E]
+              </button>
+            )}
+
+            {hud.phase === "playing" && hud.room === 2 && !hud.room2Blocked && !agentState.revoked && (
+              <button
+                type="button"
+                className="btn-amber-sm"
+                disabled={Boolean(busyMessage)}
+                onClick={() => engineRef.current?.triggerHudShortcutCharge()}
+              >
+                Try ${hud.fixer.feeUsdc.toFixed(2)} bypass [E]
+              </button>
+            )}
+
+            {hud.phase === "playing" && hud.room === 1 && (
+              <button
+                type="button"
+                className="btn-gadget"
+                disabled={hud.donutsHeld <= 0 || Boolean(busyMessage)}
+                onClick={() => engineRef.current?.tossDonut()}
+              >
+                Toss a donut ({hud.donutsHeld}) [F]
+              </button>
+            )}
+
+            {hud.phase === "playing" &&
+              (hud.smokeBombsHeld > 0 ? (
+                <button
+                  type="button"
+                  className="btn-smoke"
+                  disabled={Boolean(busyMessage)}
+                  onClick={() => engineRef.current?.useSmokeBomb()}
+                >
+                  Use smoke ({hud.smokeBombsHeld}) [G]
+                </button>
+              ) : (
+                !agentState.revoked && (
+                  <button
+                    type="button"
+                    className="btn-gadget"
+                    disabled={Boolean(busyMessage)}
+                    onClick={() => engineRef.current?.triggerBuySmokeBomb()}
+                  >
+                    Buy smoke (${hud.fixer.smokeFeeUsdc.toFixed(2)}) [B]
+                  </button>
+                )
+              ))}
+
+            {latestReceipt &&
+              (latestReceipt.href ? (
+                <a
+                  href={latestReceipt.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="receipt-pill"
+                >
+                  {latestReceipt.label} ↗
+                </a>
+              ) : (
+                <span className="receipt-pill receipt-pill--practice">{latestReceipt.label}</span>
+              ))}
+          </div>
+        </div>
+
+        <div className="hud-fixer-col">
+          <div className="fixer-header">
+            <img src="/game/fixer.png" alt="" width={24} height={24} className="fixer-icon" />
+            <strong>AI helper ({ens?.ensName || "kirikoscout.eth"})</strong>
+            <span className={`fixer-state fixer-state--${hud.fixer.action.toLowerCase()}`}>
+              {hud.fixer.action === "FAIR_OFFER"
+                ? `Offer $${hud.fixer.feeUsdc.toFixed(2)}`
+                : hud.fixer.action === "OVERCHARGE"
+                  ? `Demands $${hud.fixer.feeUsdc.toFixed(2)}`
+                  : hud.fixer.action === "FIRED"
+                    ? "Fired"
+                    : "Waiting"}
+            </span>
+          </div>
+          <p className="fixer-reason">{hud.fixer.reason}</p>
+        </div>
+
+        <div className="hud-fire-col">
+          <button
+            type="button"
+            className={`btn-fire ${hud.room2Blocked && !agentState.revoked ? "btn-fire--pulse" : ""}`}
+            disabled={agentState.revoked || hud.phase === "title" || Boolean(busyMessage)}
+            onClick={() => void handleFireFixer()}
+          >
+            <span className="btn-fire__label">FIRE</span>
+            <span className="btn-fire__sub">
+              {agentState.revoked ? "Helper fired." : "Fire this helper."}
+            </span>
+          </button>
+        </div>
+      </footer>
+
+      <JudgeDrawer
+        open={judgeOpen}
+        onClose={() => setJudgeOpen(false)}
+        mode={mode}
+        backendStatus={backendStatus}
+        sessionId={sessionId}
+        agentState={agentState}
+        ens={ens}
+        quote={quote}
+        proofs={proofs}
+      />
     </div>
   );
 }
-
 export default App;

@@ -44,6 +44,13 @@ const INITIAL_HUD: HudSnapshot = {
   bannerText: null,
   bannerTone: "neutral",
   runElapsedSeconds: 0,
+  goalStep: 1,
+  goalText: "1. Reach the shortcut door",
+  goalHint: "Or take the stairs (-5s)",
+  score: 0,
+  roomReached: 1,
+  sprint: 1,
+  sprinting: false,
 };
 
 function formatAlarm(seconds: number): string {
@@ -79,6 +86,7 @@ export function App() {
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [muted, setMuted] = useState(false);
 
+  const retryRef = useRef<() => void>(() => {});
   const modeRef = useRef(mode);
   const sessionIdRef = useRef(sessionId);
   const agentStateRef = useRef(agentState);
@@ -331,9 +339,16 @@ export function App() {
       onRequestFireFixer: () => {
         void handleFireFixer();
       },
+      onRequestRetry: () => {
+        retryRef.current();
+      },
     });
     engineRef.current = engine;
     engine.startLoop();
+    if (import.meta.env.DEV) {
+      // Dev only: lets browser tests read the game state. Removed from production builds.
+      (window as unknown as { __kiriko?: KirikoEngine }).__kiriko = engine;
+    }
 
     return () => {
       engine.destroy();
@@ -412,12 +427,22 @@ export function App() {
   };
 
   const retryRun = () => {
+    if (startingSession) return;
     if (mode === "live" && (agentState.revoked || agentState.spentUsdc > 0)) {
       void startGame(false);
+    } else if (mode === "practice" && (agentState.revoked || agentState.spentUsdc > 0)) {
+      void startGame(true);
     } else {
       engineRef.current?.startNewRun();
     }
   };
+
+  retryRef.current = retryRun;
+
+  const roomName = hud.room === 1 ? "Room 1 · Lobby" : "Room 2 · Laser room";
+  const roomReachedName = hud.roomReached === 1 ? "Room 1 · Lobby" : "Room 2 · Laser room";
+  const lootText = hud.hasCase ? "The case" : "Nothing yet";
+  const spentText = `$${agentState.spentUsdc.toFixed(2)} of $${agentState.capUsdc.toFixed(2)}`;
 
   const isLowTime = hud.phase === "playing" && hud.alarmSecondsLeft <= 10;
   const isChased = hud.phase === "playing" && hud.room === 1 && hud.guardMode === "chase";
@@ -437,10 +462,6 @@ export function App() {
         </div>
 
         <div className="hud-status-group">
-          <span className="hud-room-tag">
-            {hud.room === 1 ? "Room 1 · Lobby" : "Room 2 · Laser room"}
-          </span>
-
           <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
             {hud.hasCase && (
               <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={24} height={24} />
@@ -484,6 +505,17 @@ export function App() {
         <div className="canvas-frame">
           <canvas ref={canvasRef} className="game-canvas" aria-label="Kiriko 2D arcade playfield" />
 
+          {/* GOAL LINE: always on screen, top left */}
+          {hud.phase !== "title" && (
+            <div className="goal-box" aria-live="polite">
+              <div className="goal-line">{hud.goalText}</div>
+              <div className="goal-meta">
+                {roomName} · Score {hud.score}
+              </div>
+              <div className="goal-hint">{hud.goalHint}</div>
+            </div>
+          )}
+
           {/* TITLE OVERLAY */}
           {hud.phase === "title" && (
             <div className="stage-overlay">
@@ -499,6 +531,7 @@ export function App() {
                   Play a clumsy raccoon in an oversized trench coat. Duck behind cover, toss donuts,
                   grab the case, and escape before the alarm runs out.
                 </p>
+                <p className="title-goal">Your goal: reach the door, grab the loot, get to the exit.</p>
                 <p className="title-sub">
                   Your AI helper can unlock shortcuts or sell smoke bombs — under a real spending
                   limit you can revoke at any time. No wallet needed.
@@ -531,8 +564,9 @@ export function App() {
 
                 <div className="controls-legend">
                   <span>WASD / Arrows: Move</span>
+                  <span>Shift: Sprint</span>
+                  <span>Click or F: Throw donut</span>
                   <span>E: Door / Stairs</span>
-                  <span>F: Toss donut</span>
                   <span>G: Use smoke</span>
                   <span>B: Buy smoke</span>
                   <span>X: Fire helper</span>
@@ -549,26 +583,38 @@ export function App() {
             </div>
           )}
 
-          {/* FAIL OVERLAY */}
+          {/* BUSTED CARD */}
           {showFail && (
             <div className="stage-overlay">
               <div className="result-card result-card--fail">
-                <h2>
-                  {hud.phase === "caught"
-                    ? "They caught you. Try again."
-                    : hud.phase === "laser_hit"
-                      ? "You tripped a laser."
-                      : "The alarm went off."}
-                </h2>
+                <h2 className="result-title">Busted!</h2>
                 <p className="result-copy">
                   {hud.phase === "caught"
-                    ? "Duck behind crates or counters to break the chase, toss a donut (F), or pop smoke (G)."
+                    ? "A guard got you. Next time, duck behind a crate or throw a donut."
                     : hud.phase === "laser_hit"
-                      ? "Use the center gap or outer aisles while the beam is dark."
-                      : "Use the Room 1 shortcut door to save time on the shared clock."}
+                      ? "You tripped a laser. Cross it while the beam is dark."
+                      : "The alarm went off. The shortcut door saves time."}
                 </p>
-                <button type="button" className="btn-primary" onClick={retryRun}>
-                  Try again (R)
+                <dl className="result-stats">
+                  <div>
+                    <dt>Loot</dt>
+                    <dd>{lootText}</dd>
+                  </div>
+                  <div>
+                    <dt>Money spent</dt>
+                    <dd>{spentText}</dd>
+                  </div>
+                  <div>
+                    <dt>Room reached</dt>
+                    <dd>{roomReachedName}</dd>
+                  </div>
+                  <div>
+                    <dt>Score</dt>
+                    <dd>{hud.score}</dd>
+                  </div>
+                </dl>
+                <button type="button" className="btn-big" onClick={retryRun}>
+                  Retry (R)
                 </button>
               </div>
             </div>
@@ -578,15 +624,30 @@ export function App() {
           {showEscaped && (
             <div className="stage-overlay">
               <div className="result-card result-card--win">
-                <h2>Escaped with the case!</h2>
-                <p className="result-copy">
-                  Time left: <strong>{formatAlarm(hud.alarmSecondsLeft)}</strong> · Spent:{" "}
-                  <strong>
-                    ${agentState.spentUsdc.toFixed(2)} / ${agentState.capUsdc.toFixed(2)}
-                  </strong>{" "}
-                  · Helper:{" "}
-                  <strong>{agentState.revoked ? "Fired (revoked)" : "Active"}</strong>
-                </p>
+                <h2 className="result-title">Escaped with the case!</h2>
+                <p className="result-copy">You got away clean. Nice work, raccoon.</p>
+                <dl className="result-stats">
+                  <div>
+                    <dt>Loot</dt>
+                    <dd>{lootText}</dd>
+                  </div>
+                  <div>
+                    <dt>Money spent</dt>
+                    <dd>{spentText}</dd>
+                  </div>
+                  <div>
+                    <dt>Time left</dt>
+                    <dd>{formatAlarm(hud.alarmSecondsLeft)}</dd>
+                  </div>
+                  <div>
+                    <dt>Score</dt>
+                    <dd>{hud.score}</dd>
+                  </div>
+                  <div>
+                    <dt>Helper</dt>
+                    <dd>{agentState.revoked ? "Fired (revoked)" : "Active"}</dd>
+                  </div>
+                </dl>
 
                 {proofs.length > 0 && (
                   <div className="win-proofs">
@@ -606,11 +667,7 @@ export function App() {
                 )}
 
                 <div className="title-buttons">
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => void startGame(mode === "practice")}
-                  >
+                  <button type="button" className="btn-big" onClick={retryRun}>
                     Play again (R)
                   </button>
                   <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>

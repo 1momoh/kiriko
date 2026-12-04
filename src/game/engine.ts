@@ -20,6 +20,11 @@ export const PALETTE = {
   amber: "#F6BB53",
   seaGlass: "#76C6BA",
   alarmRed: "#F46B65",
+  cream: "#F7EBC8",
+  creamDeep: "#EBD9A3",
+  gold: "#E0A526",
+  orange: "#E8741E",
+  text: "#1E1A14",
 } as const;
 
 // B = cover crate prop (blocks sight & movement, lets the raccoon hide during a chase)
@@ -83,6 +88,7 @@ export interface EngineCallbacks {
     purpose: ChargePurpose,
   ) => void;
   onRequestFireFixer: () => void;
+  onRequestRetry: () => void;
 }
 
 interface DonutItem {
@@ -99,10 +105,27 @@ interface SmokeCloud {
   secondsLeft: number;
 }
 
+interface Waypoint {
+  x: number;
+  y: number;
+  look: boolean;
+}
+
+// Guard walks a loop around the lobby: north aisle, east side, past the crates, back west.
+// Every point stays more than 5 tiles from the player start (2.5, 8.5).
+const GUARD_START = { x: 7.5, y: 3.5 };
+
 const ALARM_START_SECONDS = 65;
 const STAIRS_PENALTY_SECONDS = 5;
-const CHASE_WINDOW_SECONDS = 4.5;
-const HIDE_TO_ESCAPE_SECONDS = 1.25;
+const CHASE_WINDOW_SECONDS = 6.0;
+const HIDE_TO_ESCAPE_SECONDS = 1.0;
+const WALK_SPEED = 4.45;
+const SPRINT_SPEED = 6.9;
+const SPRINT_DRAIN_SECONDS = 2.6;
+const SPRINT_REFILL_SECONDS = 4.0;
+const SPRINT_RESTART_LEVEL = 0.3;
+const THROW_RANGE_TILES = 6.0;
+const GUARD_TURN_RATE = 4.2;
 const DONUT_EAT_SECONDS = 5.0;
 const SMOKE_DURATION_SECONDS = 4.5;
 
@@ -116,6 +139,15 @@ export class KirikoEngine {
 
   // Input state
   private keys = new Set<string>();
+  private mouse = { tx: 0, ty: 0, inside: false };
+
+  // Sprint, score and run stats
+  private sprint = 1;
+  private sprintExhausted = false;
+  private sprinting = false;
+  private score = 0;
+  private maxRoom: RoomId = 1;
+  private lastGuardMode: GuardMode = "patrol";
 
   // External chain state synced from React
   private ext: ExternalGameState = {
@@ -154,9 +186,16 @@ export class KirikoEngine {
     lastSeenY: number;
     targetDonutIdx: number | null;
     donutEatLeft: number;
+    route: Waypoint[];
+    routeIdx: number;
+    lap: number;
+    pauseLeft: number;
+    lookClock: number;
+    lookBase: number;
+    stuckClock: number;
   } = {
-    x: 6.5,
-    y: 3.5,
+    x: GUARD_START.x,
+    y: GUARD_START.y,
     dir: 1,
     facingAngle: 0,
     patrolSpeed: 2.25,
@@ -165,10 +204,17 @@ export class KirikoEngine {
     mode: "patrol",
     chaseSecondsLeft: 0,
     hiddenSeconds: 0,
-    lastSeenX: 6.5,
-    lastSeenY: 3.5,
+    lastSeenX: GUARD_START.x,
+    lastSeenY: GUARD_START.y,
     targetDonutIdx: null,
     donutEatLeft: 0,
+    route: [],
+    routeIdx: 0,
+    lap: 0,
+    pauseLeft: 0,
+    lookClock: 0,
+    lookBase: 0,
+    stuckClock: 0,
   };
 
   // Donuts & Smoke Bomb
@@ -265,8 +311,38 @@ export class KirikoEngine {
         this.phase === "timeout" ||
         this.phase === "escaped"
       ) {
-        this.startNewRun();
+        this.callbacks.onRequestRetry();
       }
+    }
+  };
+
+  private handleBlur = () => {
+    this.keys.clear();
+  };
+
+  private updateMouse(e: MouseEvent) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const px = ((e.clientX - rect.left) * CANVAS_W) / rect.width;
+    const py = ((e.clientY - rect.top) * CANVAS_H) / rect.height;
+    this.mouse.tx = px / TILE;
+    this.mouse.ty = py / TILE;
+  }
+
+  private handleMouseMove = (e: MouseEvent) => {
+    this.updateMouse(e);
+    this.mouse.inside = true;
+  };
+
+  private handleMouseLeave = () => {
+    this.mouse.inside = false;
+  };
+
+  private handleMouseDown = (e: MouseEvent) => {
+    if (e.button !== 0) return;
+    this.updateMouse(e);
+    if (this.phase === "playing") {
+      this.tossDonut(this.mouse.tx, this.mouse.ty);
     }
   };
 
@@ -277,12 +353,20 @@ export class KirikoEngine {
   private attachInput() {
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("blur", this.handleBlur);
+    this.canvas.addEventListener("mousemove", this.handleMouseMove);
+    this.canvas.addEventListener("mouseleave", this.handleMouseLeave);
+    this.canvas.addEventListener("mousedown", this.handleMouseDown);
   }
 
   public destroy() {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener("blur", this.handleBlur);
+    this.canvas.removeEventListener("mousemove", this.handleMouseMove);
+    this.canvas.removeEventListener("mouseleave", this.handleMouseLeave);
+    this.canvas.removeEventListener("mousedown", this.handleMouseDown);
   }
 
   public startLoop() {
@@ -325,9 +409,15 @@ export class KirikoEngine {
     this.room2Blocked = false;
     this.player = { x: 2.5, y: 8.5, facingX: 1, facingY: 0, moving: false, walkTimer: 0 };
     this.fixer = { x: 4.5, y: 8.5, bobPhase: 0 };
+    this.sprint = 1;
+    this.sprintExhausted = false;
+    this.sprinting = false;
+    this.score = 0;
+    this.maxRoom = 1;
+    this.lastGuardMode = "patrol";
     this.guard = {
-      x: 6.5,
-      y: 3.5,
+      x: GUARD_START.x,
+      y: GUARD_START.y,
       dir: 1,
       facingAngle: 0,
       patrolSpeed: 2.25,
@@ -336,10 +426,17 @@ export class KirikoEngine {
       mode: "patrol",
       chaseSecondsLeft: 0,
       hiddenSeconds: 0,
-      lastSeenX: 6.5,
-      lastSeenY: 3.5,
+      lastSeenX: GUARD_START.x,
+      lastSeenY: GUARD_START.y,
       targetDonutIdx: null,
       donutEatLeft: 0,
+      route: [],
+      routeIdx: 0,
+      lap: 0,
+      pauseLeft: 0,
+      lookClock: 0,
+      lookBase: 0,
+      stuckClock: 0,
     };
     this.donuts = [
       { x: 2.5, y: 6.5, tossed: false, eaten: false },
@@ -476,10 +573,7 @@ export class KirikoEngine {
         );
       }
     } else if (near === "exit" && this.room === 2 && this.hasCase) {
-      this.phase = "escaped";
-      arcadeSound.escape();
-      this.showBanner("Escaped with the case!", "good", 8000);
-      this.pushHud(true);
+      this.finishEscape();
     }
   }
 
@@ -533,7 +627,7 @@ export class KirikoEngine {
     );
   }
 
-  public tossDonut() {
+  public tossDonut(targetX?: number, targetY?: number) {
     if (this.phase !== "playing") return;
     if (this.donutsHeld <= 0) {
       this.showBanner("No donuts left to toss.", "neutral", 1800);
@@ -541,16 +635,33 @@ export class KirikoEngine {
     }
     this.donutsHeld -= 1;
 
-    // Land 1.4 tiles ahead of the raccoon, clamped to walkable floor
     let landX = this.player.x;
     let landY = this.player.y;
-    for (const stepDist of [1.4, 1.0, 0.6, 0.2]) {
-      const tx = this.player.x + this.player.facingX * stepDist;
-      const ty = this.player.y + this.player.facingY * stepDist;
-      if (!this.isSolid(Math.floor(tx), Math.floor(ty))) {
-        landX = tx;
-        landY = ty;
-        break;
+    if (targetX !== undefined && targetY !== undefined) {
+      // Mouse throw: fly toward the cursor, stop at the first wall or crate
+      const dx = targetX - this.player.x;
+      const dy = targetY - this.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.05) {
+        const reach = Math.min(dist, THROW_RANGE_TILES);
+        for (let d = 0.2; d <= reach; d += 0.1) {
+          const tx = this.player.x + (dx / dist) * d;
+          const ty = this.player.y + (dy / dist) * d;
+          if (this.isSolid(Math.floor(tx), Math.floor(ty))) break;
+          landX = tx;
+          landY = ty;
+        }
+      }
+    } else {
+      // Keyboard throw: land 1.4 tiles ahead of the raccoon, clamped to walkable floor
+      for (const stepDist of [1.4, 1.0, 0.6, 0.2]) {
+        const tx = this.player.x + this.player.facingX * stepDist;
+        const ty = this.player.y + this.player.facingY * stepDist;
+        if (!this.isSolid(Math.floor(tx), Math.floor(ty))) {
+          landX = tx;
+          landY = ty;
+          break;
+        }
       }
     }
 
@@ -610,7 +721,23 @@ export class KirikoEngine {
     this.showBanner(message, "good", 3500);
   }
 
+  private finishEscape() {
+    this.score += 200 + Math.round(this.alarmSecondsLeft) * 10;
+    this.phase = "escaped";
+    arcadeSound.escape();
+    this.showBanner("Escaped with the case!", "good", 8000);
+    this.pushHud(true);
+  }
+
+  private markRoom2Reached() {
+    if (this.maxRoom < 2) {
+      this.maxRoom = 2;
+      this.score += 100;
+    }
+  }
+
   private enterRoom2ViaShortcut() {
+    this.markRoom2Reached();
     this.room = 2;
     this.player.x = 9.5;
     this.player.y = 7.5;
@@ -726,6 +853,7 @@ export class KirikoEngine {
     if (this.phase === "stairs_transit") {
       this.stairsTransitMs -= dtMs;
       if (this.stairsTransitMs <= 0) {
+        this.markRoom2Reached();
         this.room = 2;
         this.player.x = 2.5;
         this.player.y = 7.5;
@@ -802,7 +930,7 @@ export class KirikoEngine {
           d.eaten = true;
           this.donutsHeld += 1;
           arcadeSound.donutPickup();
-          this.showBanner("Picked up a donut! Press F to toss it.", "good", 2600);
+          this.showBanner("Picked up a donut! Click to throw it, or press F.", "good", 2600);
         }
       }
 
@@ -819,6 +947,7 @@ export class KirikoEngine {
 
       if (!this.hasCase && Math.hypot(this.player.x - 7.5, this.player.y - 2.5) < 0.72) {
         this.hasCase = true;
+        this.score += 500;
         this.caseLiftMs = 120;
         arcadeSound.casePickup();
         this.showBanner("Case secured. Get to the exit.", "good", 4000);
@@ -826,10 +955,7 @@ export class KirikoEngine {
       }
 
       if (this.hasCase && Math.hypot(this.player.x - 11.5, this.player.y - 1.5) < 0.72) {
-        this.phase = "escaped";
-        arcadeSound.escape();
-        this.showBanner("Escaped with the case!", "good", 8000);
-        this.pushHud(true);
+        this.finishEscape();
         return;
       }
 
@@ -863,14 +989,28 @@ export class KirikoEngine {
 
     const len = Math.hypot(vx, vy);
     this.player.moving = len > 0;
+
+    // Sprint: hold Shift while moving. The bar drains, then refills.
+    if (this.sprintExhausted && this.sprint >= SPRINT_RESTART_LEVEL) this.sprintExhausted = false;
+    this.sprinting = len > 0 && this.keys.has("shift") && !this.sprintExhausted && this.sprint > 0;
+    if (this.sprinting) {
+      this.sprint = Math.max(0, this.sprint - dt / SPRINT_DRAIN_SECONDS);
+      if (this.sprint <= 0) {
+        this.sprintExhausted = true;
+        this.sprinting = false;
+      }
+    } else {
+      this.sprint = Math.min(1, this.sprint + dt / SPRINT_REFILL_SECONDS);
+    }
+
     if (len > 0) {
       vx /= len;
       vy /= len;
       this.player.facingX = vx;
       this.player.facingY = vy;
-      this.player.walkTimer += dt * 7;
+      this.player.walkTimer += dt * (this.sprinting ? 11 : 7);
 
-      const speed = 4.45;
+      const speed = this.sprinting ? SPRINT_SPEED : WALK_SPEED;
       const radius = 0.28;
 
       const tryX = this.player.x + vx * speed * dt;
@@ -920,26 +1060,129 @@ export class KirikoEngine {
     }
   }
 
+  private buildGuardLap(): Waypoint[] {
+    // Same loop every lap, with small changes so it is not a clock: a random south detour,
+    // a little wobble on each point, and different pauses.
+    const pts: Waypoint[] = [
+      { x: 7.5, y: 2.5, look: true },
+      { x: 11.5, y: 2.5, look: true },
+      { x: 11.5, y: 5.5, look: false },
+    ];
+    if (Math.random() < 0.5) {
+      pts.push({ x: 10.5, y: 7.5, look: false }, { x: 8.5, y: 7.5, look: true });
+    }
+    pts.push({ x: 8.5, y: 5.5, look: false }, { x: 7.5, y: 5.5, look: true }, { x: 7.5, y: 3.5, look: false });
+    return pts.map((pt) => {
+      const jx = pt.x + (Math.random() - 0.5) * 0.5;
+      const jy = pt.y + (Math.random() - 0.5) * 0.5;
+      return this.canOccupy(jx, jy, 0.3) ? { ...pt, x: jx, y: jy } : pt;
+    });
+  }
+
+  private startGuardLap() {
+    this.guard.lap += 1;
+    this.guard.route = this.buildGuardLap();
+    this.guard.routeIdx = 0;
+  }
+
+  private rejoinGuardRoute() {
+    const g = this.guard;
+    if (g.route.length === 0) {
+      this.startGuardLap();
+    }
+    let best = -1;
+    let bestDist = Infinity;
+    let bestAny = 0;
+    let bestAnyDist = Infinity;
+    g.route.forEach((pt, i) => {
+      const d = Math.hypot(pt.x - g.x, pt.y - g.y);
+      if (d < bestAnyDist) {
+        bestAnyDist = d;
+        bestAny = i;
+      }
+      if (d < bestDist && this.hasLineOfSight(g.x, g.y, pt.x, pt.y)) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    g.routeIdx = best >= 0 ? best : bestAny;
+    g.pauseLeft = 0;
+    g.stuckClock = 0;
+  }
+
+  private turnGuardToward(target: number, dt: number): number {
+    let diff = target - this.guard.facingAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const step = GUARD_TURN_RATE * dt;
+    this.guard.facingAngle += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
+    return diff;
+  }
+
   private updateGuardPatrol(dt: number) {
-    // Return gently to patrol row 3.5 first if off-row
-    if (Math.abs(this.guard.y - 3.5) > 0.12) {
-      this.moveGuardToward(Math.max(6.5, Math.min(11.5, this.guard.x)), 3.5, this.guard.patrolSpeed, dt);
+    const g = this.guard;
+    if (g.route.length === 0) {
+      this.startGuardLap();
+    }
+
+    // Pausing: look left and right, then carry on
+    if (g.pauseLeft > 0) {
+      g.pauseLeft = Math.max(0, g.pauseLeft - dt);
+      g.lookClock += dt;
+      g.facingAngle = g.lookBase + Math.sin(g.lookClock * 2.4) * 0.95;
       return;
     }
-    this.guard.y = 3.5;
-    this.guard.x += this.guard.dir * this.guard.patrolSpeed * dt;
-    this.guard.facingAngle = this.guard.dir > 0 ? 0 : Math.PI;
-    this.guard.walkTimer += dt * 5;
-    if (this.guard.x >= 11.5) {
-      this.guard.x = 11.5;
-      this.guard.dir = -1;
-    } else if (this.guard.x <= 6.5) {
-      this.guard.x = 6.5;
-      this.guard.dir = 1;
+
+    const wp = g.route[g.routeIdx];
+    if (!wp) {
+      this.startGuardLap();
+      return;
+    }
+    const dx = wp.x - g.x;
+    const dy = wp.y - g.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 0.14) {
+      if (wp.look || Math.random() < 0.3) {
+        g.pauseLeft = 0.6 + Math.random() * 1.2;
+        g.lookClock = 0;
+        g.lookBase = g.facingAngle;
+      }
+      g.routeIdx += 1;
+      if (g.routeIdx >= g.route.length) this.startGuardLap();
+      return;
+    }
+
+    // Turn toward where we are walking first, so the cone follows the walking direction
+    const diff = this.turnGuardToward(Math.atan2(dy, dx), dt);
+    if (Math.abs(diff) > 0.7) return;
+
+    const before = { x: g.x, y: g.y };
+    const step = Math.min(dist, g.patrolSpeed * dt);
+    const nx = g.x + (dx / dist) * step;
+    if (this.canOccupy(nx, g.y, 0.28)) g.x = nx;
+    const ny = g.y + (dy / dist) * step;
+    if (this.canOccupy(g.x, ny, 0.28)) g.y = ny;
+    g.walkTimer += dt * 5;
+
+    if (Math.hypot(g.x - before.x, g.y - before.y) < step * 0.25) {
+      g.stuckClock += dt;
+      if (g.stuckClock > 0.8) {
+        g.stuckClock = 0;
+        g.routeIdx = (g.routeIdx + 1) % g.route.length;
+      }
+    } else {
+      g.stuckClock = 0;
     }
   }
 
   private updateGuardRoom1(dt: number) {
+    const prevMode = this.lastGuardMode;
+    this.lastGuardMode = this.guard.mode;
+    if (this.guard.mode === "patrol" && prevMode !== "patrol") {
+      this.rejoinGuardRoute();
+    }
+
     // 1. Donut eat pause
     if (this.guard.mode === "donut_eat") {
       this.guard.donutEatLeft -= dt;
@@ -1083,6 +1326,31 @@ export class KirikoEngine {
     return this.hasLineOfSight(gx, gy, this.player.x, this.player.y);
   }
 
+  private guardSeesPlayer(): boolean {
+    if (this.room !== 1 || this.phase !== "playing") return false;
+    if (this.guard.mode === "donut_eat" || this.guard.mode === "donut_walk") return false;
+    if (this.guard.mode === "chase") {
+      const dist = Math.hypot(this.player.x - this.guard.x, this.player.y - this.guard.y);
+      return dist < 6.2 && this.hasLineOfSight(this.guard.x, this.guard.y, this.player.x, this.player.y);
+    }
+    return this.isPlayerInVisionCone();
+  }
+
+  private buildGoal(): { step: 1 | 2 | 3; text: string; hint: string } {
+    if (this.room === 1) {
+      if (this.guard.mode === "chase") {
+        return { step: 1, text: this.door1Open ? "1. Go through the open door" : "1. Reach the shortcut door", hint: "Duck behind a crate to lose the guard" };
+      }
+      return this.door1Open
+        ? { step: 1, text: "1. Go through the open door", hint: "It leads to the laser room" }
+        : { step: 1, text: "1. Reach the shortcut door", hint: "Or take the stairs (-5s)" };
+    }
+    if (!this.hasCase) {
+      return { step: 2, text: "2. Grab the loot", hint: "Cross the lasers while they are off" };
+    }
+    return { step: 3, text: "3. Get to the exit", hint: "Top right corner" };
+  }
+
   private buildPromptText(near: "none" | "door" | "stairs" | "exit"): string {
     if (this.phase === "caught") return "They caught you. Try again.";
     if (this.phase === "laser_hit") return "You tripped a laser. Try again.";
@@ -1122,6 +1390,7 @@ export class KirikoEngine {
     if (!force && ts - this.lastHudPushTs < 100) return;
     this.lastHudPushTs = ts;
     const near = this.getNearInteractable();
+    const goal = this.buildGoal();
     this.callbacks.onHudUpdate({
       phase: this.phase,
       room: this.room,
@@ -1140,6 +1409,13 @@ export class KirikoEngine {
       bannerText: this.bannerText,
       bannerTone: this.bannerTone,
       runElapsedSeconds: this.runElapsedSeconds,
+      goalStep: goal.step,
+      goalText: goal.text,
+      goalHint: goal.hint,
+      score: this.score,
+      roomReached: this.maxRoom,
+      sprint: this.sprint,
+      sprinting: this.sprinting,
     });
   }
 
@@ -1350,12 +1626,19 @@ export class KirikoEngine {
     }
 
     if (this.phase === "stairs_transit") {
-      ctx.fillStyle = "rgba(16, 24, 34, 0.78)";
+      ctx.fillStyle = "rgba(247, 235, 200, 0.88)";
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-      ctx.fillStyle = PALETTE.bone;
-      ctx.font = "bold 26px 'Atkinson Hyperlegible Next', sans-serif";
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = "bold 28px 'Atkinson Hyperlegible Next', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("Taking the stairs... (-5s)", CANVAS_W / 2, CANVAS_H / 2);
+    }
+
+    if (this.phase !== "title") {
+      this.drawSprintBar(ctx);
+    }
+    if (this.phase === "playing" && this.donutsHeld > 0 && this.mouse.inside) {
+      this.drawAimReticle(ctx);
     }
 
     ctx.restore();
@@ -1441,8 +1724,9 @@ export class KirikoEngine {
     const gx = this.guard.x;
     const gy = this.guard.y;
     const halfCone = (32 * Math.PI) / 180;
-    const maxDist = 4.1;
-    const rays = 26;
+    const sees = this.guardSeesPlayer();
+    const maxDist = this.guard.mode === "chase" ? 6.2 : 4.1;
+    const rays = 30;
 
     ctx.save();
     ctx.beginPath();
@@ -1462,15 +1746,22 @@ export class KirikoEngine {
     }
     ctx.closePath();
 
-    const chasing = this.guard.mode === "chase";
-    ctx.fillStyle = chasing ? "rgba(244, 107, 101, 0.38)" : "rgba(246, 187, 83, 0.22)";
+    // Soft wedge: bright at the flashlight, fading out. Yellow while hunting, red when it sees you.
+    const grad = ctx.createRadialGradient(gx * TILE, gy * TILE, 4, gx * TILE, gy * TILE, maxDist * TILE);
+    if (sees) {
+      grad.addColorStop(0, "rgba(240, 62, 54, 0.66)");
+      grad.addColorStop(1, "rgba(240, 62, 54, 0.14)");
+    } else {
+      grad.addColorStop(0, "rgba(255, 228, 110, 0.62)");
+      grad.addColorStop(1, "rgba(255, 228, 110, 0.10)");
+    }
+    ctx.fillStyle = grad;
     ctx.fill();
 
-    if (chasing) {
-      ctx.strokeStyle = PALETTE.alarmRed;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
+    ctx.setLineDash([7, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = sees ? "rgba(255, 220, 215, 0.9)" : "rgba(255, 244, 190, 0.55)";
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1510,11 +1801,78 @@ export class KirikoEngine {
     ctx.save();
     ctx.font = "bold 12px 'Atkinson Hyperlegible Next', sans-serif";
     ctx.textAlign = "center";
-    const w = ctx.measureText(text).width + 12;
-    ctx.fillStyle = "rgba(16, 24, 34, 0.88)";
-    ctx.fillRect(Math.round(cx - w / 2), Math.round(y - 12), Math.round(w), 16);
-    ctx.fillStyle = color;
+    const w = ctx.measureText(text).width + 14;
+    const fill =
+      color === PALETTE.seaGlass ? "#CFEBE3" : color === PALETTE.alarmRed ? "#F9CCC8" : PALETTE.cream;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = PALETTE.text;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(Math.round(cx - w / 2), Math.round(y - 13), Math.round(w), 18, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.text;
     ctx.fillText(text, Math.round(cx), Math.round(y));
+    ctx.restore();
+  }
+
+  private drawSprintBar(ctx: CanvasRenderingContext2D) {
+    const x = 14;
+    const y = CANVAS_H - 46;
+    const w = 214;
+    const h = 30;
+    ctx.save();
+    ctx.fillStyle = PALETTE.cream;
+    ctx.strokeStyle = PALETTE.text;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.gold;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x + 3, y + 3, w - 6, h - 6, 6);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = "bold 13px 'Atkinson Hyperlegible Next', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("SPRINT", x + 12, y + 20);
+
+    const bx = x + 74;
+    const bw = w - 74 - 12;
+    ctx.fillStyle = PALETTE.creamDeep;
+    ctx.strokeStyle = PALETTE.text;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, y + 9, bw, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    if (this.sprint > 0.01) {
+      ctx.fillStyle = this.sprintExhausted ? "#C9473F" : PALETTE.orange;
+      ctx.beginPath();
+      ctx.roundRect(bx + 1, y + 10, Math.max(4, (bw - 2) * this.sprint), 10, 3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private drawAimReticle(ctx: CanvasRenderingContext2D) {
+    const px = this.mouse.tx * TILE;
+    const py = this.mouse.ty * TILE;
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(247, 235, 200, 0.9)";
+    ctx.beginPath();
+    ctx.arc(px, py, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(247, 235, 200, 0.9)";
+    ctx.beginPath();
+    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }

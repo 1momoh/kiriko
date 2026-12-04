@@ -28,6 +28,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const PORT = Number(process.env.PORT || process.env.KIRIKO_API_PORT || 8787);
 
+// New-run timestamps per IP (simple rate limit for /api/session/start)
+const sessionStarts = new Map();
+
 // Active in-memory guest sessions (maps sessionId -> { agentAddress, capUsdc, createdAt, proofs[] })
 const sessions = new Map();
 
@@ -110,7 +113,17 @@ const server = http.createServer(async (req, res) => {
     // Start a guest session (registers a fresh dedicated fixer agent on Hedera spend-gate)
     if (req.method === "POST" && path === "/api/session/start") {
       const body = await readBody(req);
-      const capUsdc = Number(body.capUsdc || CONFIG.defaultCapUsdc);
+      // The limit is set here, never by the browser.
+      const capUsdc = CONFIG.defaultCapUsdc;
+      const ip = req.socket.remoteAddress || "unknown";
+      const now = Date.now();
+      const recent = (sessionStarts.get(ip) || []).filter((t) => now - t < 10 * 60_000);
+      if (recent.length >= 6) {
+        sendJson(res, 429, { live: true, error: "Too many new runs. Wait a few minutes or use Practice mode." });
+        return;
+      }
+      recent.push(now);
+      sessionStarts.set(ip, recent);
 
       if (!isLiveConfigured()) {
         sendJson(res, 503, {
@@ -176,27 +189,11 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      let session = sessionId ? sessions.get(sessionId) : null;
+      const session = sessionId ? sessions.get(sessionId) : null;
       if (!session) {
-        // Auto-create a fresh session if the client called charge directly
-        const newId = sessionId || `kiriko-${randomUUID().slice(0, 8)}`;
-        const registered = await registerGameFixerAgent(newId, CONFIG.defaultCapUsdc);
-        session = {
-          sessionId: newId,
-          agentAddress: registered.agentAddress,
-          capUsdc: CONFIG.defaultCapUsdc,
-          createdAt: new Date().toISOString(),
-          registerTx: registered.registerTx,
-          proofs: [
-            {
-              label: "Fixer limit registered on Hedera",
-              network: "Hedera Testnet",
-              tx: registered.registerTx.tx,
-              href: registered.registerTx.href,
-            },
-          ],
-        };
-        sessions.set(newId, session);
+        // No silent new helper (and no fresh $5 limit) for an unknown run.
+        sendJson(res, 404, { live: true, error: "No active run. Start a new game first." });
+        return;
       }
 
       const result = await executeDoorCharge({

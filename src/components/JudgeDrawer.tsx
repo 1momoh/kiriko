@@ -79,7 +79,20 @@ export function JudgeDrawer({
               <strong>ENS (Sepolia):</strong> The shortcut door pays <em>only</em> the address and token stored on{" "}
               <code>{ens?.ensName || "kirikoscout.eth"}</code> (
               <code>{ens?.payoutRecord || "eip155:11155111/slip44:60"}</code> →{" "}
-              <code>{ens?.payoutAddress || "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e"}</code>).
+              <code>{ens?.payoutAddress || "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e"}</code>). Its{" "}
+              <code>kiriko.hedera</code> record points to Hedera account{" "}
+              <a
+                href={ens?.hederaAccountHref || "https://hashscan.io/testnet/account/0.0.11720138"}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {ens?.hederaAccount || "0.0.11720138"}
+              </a>
+              : that is where its track record lives (every paid, refused and fired event on HCS topic{" "}
+              <a href="https://hashscan.io/testnet/topic/0.0.11720140" target="_blank" rel="noreferrer">
+                0.0.11720140
+              </a>
+              ).
             </li>
             <li>
               <strong>Uniswap v3 (Sepolia):</strong> Converts the guest session&apos;s USDC into ETH{" "}

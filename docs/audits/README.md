@@ -6,7 +6,8 @@ Each one checked: fun, the grandma rule (plain words), visual polish, sponsor fi
 
 | Round | Date (WAT) | Codex (gpt-6.2-sol) | Gemini (agy) | DeepSeek (deepseek-reasoner) |
 | --- | --- | --- | --- | --- |
-| 1 | 4 Dec 2026, afternoon | 6/10, rubric 19/32 | 7/10, rubric 20/32 | 6/10, rubric 22/32 |
+| 1 | 4 Dec 2026, ~13:10 | 6/10, rubric 19/32 | 7/10, rubric 20/32 | 6/10, rubric 22/32 |
+| 2 | 4 Dec 2026, ~13:48 | 7/10, rubric 23/32 | 7/10, rubric 26/32 | 6/10, rubric 26/32 |
 
 ## Round 1: top complaints and what I did
 
@@ -32,3 +33,21 @@ Each one checked: fun, the grandma rule (plain words), visual polish, sponsor fi
 | Unused three.js packages | Removed. |
 | No contract unit tests | Open. The live runs prove approve, refuse and revoke. |
 | Uniswap feedback form not sent | Open. I send it myself. |
+
+## Round 2: top complaints and what I did
+
+| Complaint | Status |
+| --- | --- |
+| No demo video; no hosted build | Open (same as round 1). |
+| Browser could pick the $5 cap; charge auto-made a new helper for an unknown run | Fixed: the server sets the cap, an unknown run gets 404, and new runs are rate-limited per visitor. Checked live in run 4. |
+| No unit tests for the spend-gate contract | Fixed: `tests/spendGate.test.mjs` compiles the real `.sol` file and tests allow, block, revoke and operator-only in an in-memory EVM. `npm test` now runs 12 tests. |
+| AI disclosure table still split by a blank line | Fixed in the README and `docs/ai/README.md`. |
+| `npm test` missing from the JUDGES command block | Fixed. |
+| ENS reputation link (`kiriko.hedera`) fetched but never shown | Fixed: the For judges drawer links the helper's Hedera account and its HCS topic. |
+| Helper costs vs revenue not shown | Partly fixed: the README Hedera row gives the gas cost per run against the fees. |
+| Uniswap looked contrived | Explained: the budget stays in USDC so a $5 limit means $5; the helper picks its own payout token in ENS; Uniswap bridges the two. |
+| Smoke for sale in room 2 (no guard); Fire enabled after the run ended | Fixed. |
+| "They caught you" showed in green | Fixed: fail lines are red, the win line is green. |
+| Live screenshots clipped and stale | Retaken at full height in live run 4. |
+| Only two rooms and one guard | Open. More rooms are out of scope before the deadline. |
+| Uniswap feedback form | Open. I send it myself. |

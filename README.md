@@ -41,7 +41,7 @@ To verify the repository and live testnet contracts:
 
 ```bash
 npm run verify   # expected last line: 12/12 passed (offline, the 5 network checks show SKIP: "7/12 passed (5 network skipped)")
-npm test         # expected: pass 7, fail 0 (helper prices and charge input checks)
+npm test         # expected: pass 12, fail 0 (spend-gate contract, helper prices, charge input checks)
 npm run build    # expected: "✓ built"
 ```
 
@@ -97,9 +97,9 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 
 | Partner | What in Kiriko fits the brief |
 | --- | --- |
-| **Hedera** ("an agent that earns more than it costs is a business") | The helper earns real fees ($1.50 shortcut, $1.20 smoke) under a $5 cap on spend-gate `0.0.11720604`. Its greedy $6.50 ask is refused on-chain, and FIRE revokes it. Every paid, refused and fired event goes to HCS `0.0.11720140`, so its books are public. The win card shows the helper's books (earned vs refused) |
+| **Hedera** ("an agent that earns more than it costs is a business") | The helper earns real fees ($1.50 shortcut, $1.20 smoke) under a $5 cap on spend-gate `0.0.11720604`. Its greedy $6.50 ask is refused on-chain, and FIRE revokes it. Every paid, refused and fired event goes to HCS `0.0.11720140`, so its books are public. The win card shows the helper's books (earned vs refused). Costs: one live run cost about 0.35 test HBAR and 0.0003 Sepolia ETH in gas against $1.50–$2.70 in fees ([live log](docs/live/live-test-2026-12-04.md#costs-and-balances)) |
 | **ENS** ("a name, a reputation, and a place to be found") | Name: `kirikoscout.eth`. Place to be found: its `addr` and `kiriko.payout` records are read live before every charge, and money can only go there. Reputation: its `kiriko.hedera` record points to its Hedera account, where its HCS history of paid and refused charges lives |
-| **Uniswap** | Every paid action swaps USDC → ETH on Sepolia v3 (QuoterV2 + SwapRouter02) *before* the door opens, because the helper's ENS record asks for ETH. Feedback in [FEEDBACK.md](FEEDBACK.md) |
+| **Uniswap** | Every paid action swaps USDC → ETH on Sepolia v3 (QuoterV2 + SwapRouter02) *before* the door opens, The player's budget stays in a stable coin (USDC), so a $5 limit means $5. The helper says in its ENS record which token it wants paid in (`kiriko.payout`, now ETH). Uniswap is what lets the two differ: the payer keeps dollars, the agent gets its own token. Change the record to USDC and the swap is skipped. Feedback in [FEEDBACK.md](FEEDBACK.md) |
 
 ## How the game uses all three sponsor rails
 
@@ -128,11 +128,11 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 
 ## Trust model, real vs simulated, and honest limits
 
-- **Trust model:** Guest mode uses an operator-funded testnet backend (`server/index.mjs`) so judges never connect a wallet or risk personal keys. In production, the player's own smart account or session key would act as the `KirikoSpendGate` operator.
+- **Trust model:** Guest mode uses an operator-funded testnet backend (`server/index.mjs`) so judges never connect a wallet or risk personal keys. In production, the player's own smart account or session key would act as the `KirikoSpendGate` operator. The server sets the $5 limit itself (the browser cannot pick it), refuses charges for an unknown run (404), checks every charge's room, purpose and amount (`server/validate.mjs`), and limits new runs per visitor. The spend-gate contract enforces the limit on-chain either way.
 - **Real vs simulated:**
   - **Real:** Hedera `KirikoSpendGate` (`0.0.11720604`), Hedera HCS topic (`0.0.11720140`), Sepolia ENSv2 resolver (`0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C`), Sepolia Uniswap v3 `QuoterV2` + `SwapRouter02`, and ETH payouts to `kirikoscout.eth`.
   - **Simulated / local:** The AI fixer policy (`src/game/fixerAi.ts`) is a deterministic local rule engine (no external LLM latency during 60fps gameplay), and **Practice mode** simulates spend-gate responses locally if the backend is offline.
-- **Honest limits:** Testnet only (Sepolia + Hedera Testnet). A live paid door takes about 45–50 seconds while Hedera, Uniswap, the payout and HCS confirm; a refusal or FIRE takes about 10 seconds. The game freezes the alarm clock and guards while it waits. The spend-gate contract has no unit tests in this repo; it is checked by the live runs (approve, refuse, revoke) linked above. The app is not hosted yet, so judges run it locally (Practice mode needs no setup). The demo video is not recorded yet. Helper Town (the earlier 3D prototype) is archived under `archive/helper-town/`.
+- **Honest limits:** Testnet only (Sepolia + Hedera Testnet). A live paid door takes about 45–60 seconds while Hedera, Uniswap, the payout and HCS confirm; a refusal or FIRE takes about 10 seconds. The game freezes the alarm clock and guards while it waits. The spend-gate contract is unit-tested in an in-memory EVM (`tests/spendGate.test.mjs`: allow, block overspend, refuse after revoke, operator only) and was also checked by the live runs above. The app is not hosted yet, so judges run it locally (Practice mode needs no setup). The demo video is not recorded yet. Helper Town (the earlier 3D prototype) is archived under `archive/helper-town/`.
 
 ---
 
@@ -152,7 +152,6 @@ The background music is self-made. There is no audio file and no sample: `HeistM
 | `src/App.tsx`, `src/styles.css`, `src/components/JudgeDrawer.tsx`, `index.html` | Gemini 4 Neon | Game-first React shell, plain-English HUD, fixed FIRE control, For judges drawer |
 | `docs/game/STATUS.md`, `JUDGES.md`, `README.md`, `scripts/verify.mjs`, `docs/ai/game-pivot-and-backend-pass.md` | Gemini 4 Neon | Playbook documentation, status report, automated verification checks |
 | `contracts/KirikoSpendGate.sol`, `contracts/KirikoJob.sol`, `scripts/live/job-120.mjs`, `scripts/live/ens-payout-records.mjs`, `docs/brand/` | Earlier project passes (documented in `docs/ai/`) | Solidity contracts, 120 USDC live job scripts, Logo B brand assets |
-
 | `src/game/engine.ts` (guard patrol loops, sprint, click-to-throw, red cones, goal line, pause), `src/game/sound.ts` (`HeistMusic`), `src/App.tsx`, `src/components/ActionPill.tsx`, `src/styles.css`, `index.html`, `server/chain.mjs` (room 2 blocked message), `server/validate.mjs`, `tests/*` | Grok Bot (AI assistant) | Gameplay and UI pass on 4 Dec: cream look, action pills, Busted/win/Paused cards, music, live testnet test runs. Notes in `docs/ai/ui-pass-2026-12-04.md` |
 | `docs/audits/*` | Codex, Gemini, DeepSeek | Review only. Scores and reasons from each auditor, kept as written |
 

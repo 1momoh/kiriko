@@ -22,7 +22,6 @@ This directory holds Kiriko's product specifications, prompt records, and per-fi
 | `src/App.tsx`, `src/styles.css`, `src/components/JudgeDrawer.tsx`, `index.html` | Gemini 4 Neon | Game-first React shell, plain-English HUD, fixed FIRE control, For judges drawer |
 | `docs/game/STATUS.md`, `JUDGES.md`, `README.md`, `scripts/verify.mjs`, `docs/ai/game-pivot-and-backend-pass.md` | Gemini 4 Neon | Playbook documentation, status report, automated verification checks |
 | `contracts/KirikoSpendGate.sol`, `contracts/KirikoJob.sol`, `scripts/live/job-120.mjs`, `scripts/live/ens-payout-records.mjs`, `docs/brand/` | Earlier project passes (documented in `docs/ai/`) | Solidity contracts, 120 USDC live job scripts, Logo B brand assets |
-
 | `src/game/engine.ts` (guard patrol loops, sprint, click-to-throw, red cones, goal line, pause), `src/game/sound.ts` (`HeistMusic`), `src/App.tsx`, `src/components/ActionPill.tsx`, `src/styles.css`, `index.html`, `server/chain.mjs` (room 2 blocked message), `server/validate.mjs`, `tests/*` | Grok Bot (AI assistant) | Gameplay and UI pass on 4 Dec: cream look, action pills, Busted/win/Paused cards, music, live testnet test runs. Notes in `docs/ai/ui-pass-2026-12-04.md` |
 | `docs/audits/*` | Codex, Gemini, DeepSeek | Review only. Scores and reasons from each auditor, kept as written |
 

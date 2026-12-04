@@ -12,6 +12,7 @@ Judges do **not** need a wallet, testnet funds, private keys, or an account.
 ```bash
 npm install
 npm run verify
+npm test
 npm run build
 ```
 
@@ -19,7 +20,7 @@ Needs Node 22.18 or newer.
 
 `npm run verify` runs local structural, naming, and safety checks plus optional read-only network checks against Hedera Testnet Mirror Node and Ethereum Sepolia public RPC.
 
-**Expected output:** the last line is `12/12 passed`. With no internet, the 5 network checks print `SKIP` and the last line is `7/12 passed (5 network skipped)`; the command still exits 0. `npm test` should print `pass 7` and `fail 0`.
+**Expected output:** the last line is `12/12 passed`. With no internet, the 5 network checks print `SKIP` and the last line is `7/12 passed (5 network skipped)`; the command still exits 0. `npm test` should print `pass 12` and `fail 0` (5 of them test the spend-gate contract in an in-memory EVM). `npm run build` ends with `✓ built`.
 
 ---
 

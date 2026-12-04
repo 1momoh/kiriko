@@ -8,6 +8,7 @@ Each one checked: fun, the grandma rule (plain words), visual polish, sponsor fi
 | --- | --- | --- | --- | --- |
 | 1 | 4 Dec 2026, ~13:10 | 6/10, rubric 19/32 | 7/10, rubric 20/32 | 6/10, rubric 22/32 |
 | 2 | 4 Dec 2026, ~13:48 | 7/10, rubric 23/32 | 7/10, rubric 26/32 | 6/10, rubric 26/32 |
+| 3 | 4 Dec 2026, ~13:59 | 7/10, rubric 24/32 | 8/10, rubric 28/32 | 7/10, rubric 28/32 (deepseek-chat; the reasoner ran out of room) |
 
 ## Round 1: top complaints and what I did
 
@@ -51,3 +52,18 @@ Each one checked: fun, the grandma rule (plain words), visual polish, sponsor fi
 | Live screenshots clipped and stale | Retaken at full height in live run 4. |
 | Only two rooms and one guard | Open. More rooms are out of scope before the deadline. |
 | Uniswap feedback form | Open. I send it myself. |
+
+## Round 3: what is still keeping it below 10
+
+All three put the same two items first: **no demo video** (rubric row 16 is 0) and **no hosted build** (row 5 is 1). Neither can be fixed in code. Other notes:
+
+| Complaint | Status |
+| --- | --- |
+| Uniswap feedback form not sent | Open. I send it myself. |
+| Practice screenshots older than the last UI fix; README typo; cost numbers mixed gas and payout | Fixed after round 3. |
+| Title card did not say who pays | Fixed: "No wallet needed: it is test money, paid by Kiriko." |
+| A failed swap or payout after an approved spend cannot be resumed (Codex) | Open. A retry would book a second spend; the $5 cap still holds. |
+| Run one session with a USDC payout record to show the swap being skipped (DeepSeek) | Open. |
+| Dark playfield vs cream interface; only two rooms (DeepSeek, Codex) | Open. Out of scope before the deadline. |
+
+These were three rounds, the most planned. No reviewer gave 10/10.

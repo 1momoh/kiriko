@@ -1,6 +1,11 @@
+import { lazy, Suspense, useState } from "react";
 import { FirstScreen } from "./components/FirstScreen";
 import { TermTooltip } from "./components/TermTooltip";
 import { DEMO_JOB, type AgentLane } from "./mockJob";
+
+const TownExperience = lazy(() =>
+  import("./town/TownExperience").then((m) => ({ default: m.TownExperience })),
+);
 
 const TOOLTIPS = {
   ens: "The agent's name tag — a human-readable name that stores how the agent wants to be paid.",
@@ -194,13 +199,36 @@ function LaneCard({ agent }: { agent: AgentLane }) {
 }
 
 export function App() {
+  const [view, setView] = useState<"home" | "town">(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("view") === "town" || window.location.hash === "#town") {
+        return "town";
+      }
+    }
+    return "home";
+  });
   const job = DEMO_JOB;
   const [agentA, agentB] = job.agents;
+
+  if (view === "town") {
+    return (
+      <Suspense
+        fallback={
+          <div className="town-loading">
+            <p>Opening Kiriko Helper Town…</p>
+          </div>
+        }
+      >
+        <TownExperience onExitToHome={() => setView("home")} />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="page-shell">
       {/* ABOVE THE FOLD: PLAIN-ENGLISH FIRST SCREEN */}
-      <FirstScreen />
+      <FirstScreen onEnterTown={() => setView("town")} />
 
       {/* BELOW THE FOLD: TECHNICAL LEDGER FOR JUDGES */}
       <section id="details" className="details-section" aria-labelledby="details-heading">

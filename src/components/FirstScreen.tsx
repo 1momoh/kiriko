@@ -212,7 +212,11 @@ function GuardIllustration({ active }: { active: boolean }) {
   );
 }
 
-export function FirstScreen() {
+export interface FirstScreenProps {
+  onEnterTown?: () => void;
+}
+
+export function FirstScreen({ onEnterTown }: FirstScreenProps = {}) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const currentStep = activeIndex !== null ? GUIDED_JOB_STEPS[activeIndex] : null;
@@ -292,6 +296,12 @@ export function FirstScreen() {
           </p>
 
           <div className="hero-actions">
+            {onEnterTown && (
+              <button type="button" className="enter-town-btn" onClick={onEnterTown}>
+                Enter the town
+              </button>
+            )}
+
             <button type="button" className="start-job-btn" onClick={handlePrimaryAction}>
               {primaryButtonLabel}
             </button>

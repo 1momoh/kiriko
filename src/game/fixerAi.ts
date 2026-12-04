@@ -38,9 +38,8 @@ export function evaluateFixer(ctx: FixerContext): FixerDecision {
     };
   }
 
-  const ethHint = ctx.liveQuoteWeth
-    ? ` (${Number(ctx.liveQuoteWeth).toFixed(6)} ETH live quote)`
-    : "";
+  // The live Uniswap quote is shown in "For judges"; the main screen stays in plain dollars.
+  const ethHint = "";
 
   // Active chase in Room 1: offer a paid escape or warn if demanding too much
   if (ctx.room === 1 && ctx.guardMode === "chase") {

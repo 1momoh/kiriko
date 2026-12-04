@@ -152,7 +152,8 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       // The limit is set here, never by the browser.
       const capUsdc = CONFIG.defaultCapUsdc;
-      const ip = req.socket.remoteAddress || "unknown";
+      // Behind Render's proxy every request comes from the proxy, so use the visitor address it forwards.
+      const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "unknown";
       const now = Date.now();
       const recent = (sessionStarts.get(ip) || []).filter((t) => now - t < 10 * 60_000);
       if (recent.length >= 6) {

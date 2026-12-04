@@ -1,0 +1,229 @@
+{
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "NotOperator",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnknownAgent",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "cap",
+          "type": "uint256"
+        }
+      ],
+      "name": "AgentRegistered",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "remaining",
+          "type": "uint256"
+        }
+      ],
+      "name": "OverspendBlocked",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "Revoked",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "SpendRejectedAfterRevoke",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "spent",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "cap",
+          "type": "uint256"
+        }
+      ],
+      "name": "Spent",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "agents",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "cap",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "spent",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bool",
+          "name": "revoked",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "exists",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "operator",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "cap",
+          "type": "uint256"
+        }
+      ],
+      "name": "register",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "revoke",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "trySpend",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "allowed",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0604052348015600f57600080fd5b50336080526080516105b76100436000396000818160610152818161015901528181610245015261032001526105b76000f3fe608060405234801561001057600080fd5b50600436106100575760003560e01c8063570ca7351461005c5780636d705ebb146100a057806374a8f103146100b55780639b0aed81146100c8578063fd66091e146100eb575b600080fd5b6100837f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020015b60405180910390f35b6100b36100ae3660046104f9565b61014e565b005b6100b36100c3366004610523565b61023a565b6100db6100d63660046104f9565b610313565b6040519015158152602001610097565b6101266100f9366004610523565b60006020819052908152604090208054600182015460029092015490919060ff8082169161010090041684565b6040805194855260208501939093529015159183019190915215156060820152608001610097565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461019757604051631f0853c160e21b815260040160405180910390fd5b60408051608081018252828152600060208083018281528385018381526001606086018181526001600160a01b038a1680875286865295889020965187559251908601555160029094018054915161ffff1990921694151561ff00191694909417610100911515919091021790925591518381527fd1b844701695237443dd884ed7193d9c8788f3befd35adc0910472eb166f3306910160405180910390a25050565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461028357604051631f0853c160e21b815260040160405180910390fd5b6001600160a01b038116600090815260208190526040902060020154610100900460ff166102c457604051630df2949d60e01b815260040160405180910390fd5b6001600160a01b038116600081815260208190526040808220600201805460ff19166001179055517fb6fa8b8bd5eab60f292eca876e3ef90722275b785309d84b1de113ce0b8c4e749190a250565b6000336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461035e57604051631f0853c160e21b815260040160405180910390fd5b6001600160a01b03831660009081526020819052604090206002810154610100900460ff166103a057604051630df2949d60e01b815260040160405180910390fd5b600281015460ff16156103fa57836001600160a01b03167f40aa415ad327fec4d3e8bc06c84ba6745dce7d856c18d220d4f27fe3d264fc7a846040516103e891815260200190565b60405180910390a260009150506104d7565b6001810154815460009161040d9161055b565b9050808411156104665760408051858152602081018390526001600160a01b038716917f50e3c90882187f3c385e24329ab3da93b60070cf785dedde269d06bc0b2ba5ca910160405180910390a26000925050506104d7565b8382600101600082825461047a919061056e565b9091555050600182015482546040805187815260208101939093528201526001600160a01b038616907fc5ba8c3b78286d605ccbf2ba1607c691a3958e4ed51a32ac1b1ee81667126f8e9060600160405180910390a26001925050505b92915050565b80356001600160a01b03811681146104f457600080fd5b919050565b6000806040838503121561050c57600080fd5b610515836104dd565b946020939093013593505050565b60006020828403121561053557600080fd5b61053e826104dd565b9392505050565b634e487b7160e01b600052601160045260246000fd5b818103818111156104d7576104d7610545565b808201808211156104d7576104d761054556fea264697066735822122045f7a61e25fa772867ba6f597c22962110296b87562cf1e0d2a079242ad4b60c64736f6c63430008270033"
+}

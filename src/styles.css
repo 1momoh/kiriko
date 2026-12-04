@@ -426,25 +426,28 @@ a:focus-visible {
   }
 }
 
-/* BOTTOM HUD */
+/* BOTTOM HUD: your moves on the left, the helper's speech bubble on the right */
 .hud-bottom {
   display: grid;
-  grid-template-columns: 1.2fr 1.2fr auto;
-  align-items: center;
-  gap: 14px 20px;
-  padding: 12px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px 22px;
+  padding: 14px 18px 16px;
 }
 
-.hud-prompt-col {
+.hud-moves,
+.hud-helper {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .hud-prompt {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--ink);
+  min-height: 26px;
 }
 
 .hud-prompt--good {
@@ -455,18 +458,163 @@ a:focus-visible {
   color: var(--red);
 }
 
-.hud-context-buttons {
+.act-list {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 9px;
 }
 
-.hud-fixer-col {
+/* ACTION PILL: one plain sentence. [Verb] rest of the sentence (icon) ... key */
+.act-pill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 14px 5px 5px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 30px 24px 28px 22px / 24px 30px 22px 28px;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 18px;
+  text-align: left;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+.act-pill:hover:not(:disabled) {
+  background: #fbefd0;
+}
+
+.act-pill:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.act-verb {
+  display: inline-block;
+  padding: 6px 14px;
   background: var(--cream-deep);
   border: 2px solid var(--ink);
-  border-radius: 8px;
-  padding: 8px 14px;
+  border-radius: 20px 16px 18px 14px / 16px 20px 14px 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.act-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.act-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: -4px 0;
+  image-rendering: pixelated;
+}
+
+.act-key {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  opacity: 0.75;
+  padding: 2px 7px;
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.act-pill--main {
+  background: #fde3a6;
+}
+
+.act-pill--main:hover:not(:disabled) {
+  background: #ffe9b8;
+}
+
+.act-pill--main .act-verb {
+  background: #f6a93b;
+}
+
+.act-pill--danger .act-verb {
+  background: #f46b65;
+}
+
+.act-pill--danger:hover:not(:disabled) {
+  background: #fde0dc;
+}
+
+.act-pill:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.act-pill:disabled .act-text {
+  font-weight: 500;
+  font-style: italic;
+}
+
+.act-pill--sm {
+  width: auto;
+  gap: 8px;
+  padding: 3px 10px 3px 3px;
+  font-size: 15px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.act-pill--sm .act-verb {
+  padding: 3px 10px;
+}
+
+.act-pill--sm .act-key {
+  font-size: 12px;
+  padding: 1px 5px;
+}
+
+.act-pill[aria-pressed="true"].act-pill--sm .act-verb {
+  background: #fbd98e;
+}
+
+/* HELPER SPEECH BUBBLE */
+.fixer-bubble {
+  position: relative;
+  background: #fffaf0;
+  border: 2.5px solid var(--ink);
+  border-radius: 22px 18px 24px 16px / 18px 24px 16px 22px;
+  padding: 10px 12px 12px 14px;
+  box-shadow: 3px 3px 0 rgba(30, 26, 20, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fixer-bubble::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  bottom: -12px;
+  width: 18px;
+  height: 18px;
+  background: #fffaf0;
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  transform: skewX(-30deg) rotate(45deg);
+}
+
+.fixer-bubble--fired {
+  background: #f1ebdc;
+}
+
+.fixer-bubble--fired::after {
+  background: #f1ebdc;
 }
 
 .fixer-header {
@@ -474,8 +622,7 @@ a:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .fixer-icon {
@@ -483,10 +630,10 @@ a:focus-visible {
 }
 
 .fixer-state {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
   border: 2px solid var(--ink);
   background: var(--cream);
   color: var(--ink);
@@ -509,14 +656,27 @@ a:focus-visible {
 
 .fixer-reason {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.35;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
-.hud-fire-col {
-  display: flex;
-  justify-content: flex-end;
+.hud-helper > .act-pill--danger {
+  margin-top: 14px;
+}
+
+.quiet-line {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiet-line a {
+  color: #8a4a00;
+  font-weight: 700;
 }
 
 /* BUTTONS: chunky, ink outline, hand-drawn offset shadow */
@@ -852,12 +1012,6 @@ a:focus-visible {
 @media (max-width: 900px) {
   .hud-bottom {
     grid-template-columns: 1fr;
-  }
-  .hud-fire-col {
-    justify-content: stretch;
-  }
-  .btn-fire {
-    width: 100%;
   }
   .judge-summary {
     grid-template-columns: 1fr;

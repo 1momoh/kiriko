@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ActionPill } from "./components/ActionPill";
 import { JudgeDrawer } from "./components/JudgeDrawer";
 import {
   fetchBackendStatus,
@@ -471,6 +472,119 @@ export function App() {
   const lootText = hud.hasCase ? "The case" : "Nothing yet";
   const spentText = `$${agentState.spentUsdc.toFixed(2)} of $${agentState.capUsdc.toFixed(2)}`;
 
+  const playing = hud.phase === "playing" && !hud.paused;
+  const busy = Boolean(busyMessage);
+  const limitReceipt = proofs.find((p) => /limit registered/i.test(p.label)) ?? null;
+
+  type Pill = Parameters<typeof ActionPill>[0] & { id: string };
+
+  // The helper's paid offer, shown inside its speech bubble
+  let offer: Pill | null = null;
+  if (playing && !agentState.revoked) {
+    if (hud.room === 1 && hud.guardMode === "chase") {
+      offer = {
+        id: "escape",
+        tone: "main",
+        verb: `Pay $${hud.fixer.chaseEscapeFeeUsdc.toFixed(2)}`,
+        text: "to escape the chase",
+        icon: "/game/smoke-bomb@2x.png",
+        disabled: busy,
+        onClick: () => engineRef.current?.triggerChaseEscape(),
+      };
+    } else if (hud.room === 1 && !hud.door1Open) {
+      offer = {
+        id: "door",
+        tone: "main",
+        verb: `Pay $${hud.fixer.feeUsdc.toFixed(2)}`,
+        text: "to open the shortcut",
+        icon: "/game/door-locked@2x.png",
+        keyHint: "E",
+        disabled: busy,
+        onClick: () => engineRef.current?.triggerHudShortcutCharge(),
+      };
+    } else if (hud.room === 2 && !hud.room2Blocked) {
+      offer = {
+        id: "bypass",
+        tone: "main",
+        verb: `Try $${hud.fixer.feeUsdc.toFixed(2)}`,
+        text: "to switch off the lasers",
+        icon: "/game/door-locked@2x.png",
+        keyHint: "E",
+        disabled: busy,
+        onClick: () => engineRef.current?.triggerHudShortcutCharge(),
+      };
+    }
+  }
+
+  // The player's own moves, as a neat list. Recommended move first and highlighted.
+  const near = hud.nearInteractable;
+  const stepPill: Pill =
+    near === "stairs" && hud.room === 1
+      ? { id: "step", verb: "Take", text: "the stairs to the laser room (-5s)", icon: "/game/stairs@2x.png", keyHint: "E" }
+      : near === "door" && hud.room === 1 && hud.door1Open
+        ? { id: "step", verb: "Go", text: "through the open door", icon: "/game/door-open@2x.png", keyHint: "E" }
+        : near === "exit" && hud.hasCase
+          ? { id: "step", verb: "Escape", text: "through the exit", icon: "/game/case@2x.png", keyHint: "E" }
+          : {
+              id: "step",
+              verb: "Step",
+              text: "",
+              disabled: true,
+              disabledReason: "Walk up to the stairs or an open door",
+            };
+  stepPill.onClick = () => engineRef.current?.triggerPrimaryInteract();
+  if (!playing || busy) stepPill.disabled = true;
+
+  const donutPill: Pill = {
+    id: "donut",
+    verb: "Toss",
+    text: "a donut to distract the guard",
+    icon: "/game/donut@2x.png",
+    keyHint: "Click / F",
+    label: `Toss a donut (${hud.donutsHeld})`,
+    disabled: !playing || busy || hud.room !== 1 || hud.donutsHeld <= 0,
+    disabledReason:
+      hud.room !== 1 ? "No guards in this room" : hud.donutsHeld <= 0 ? "No donuts yet. Pick one up off the floor" : undefined,
+    onClick: () => engineRef.current?.tossDonut(),
+  };
+
+  const smokePill: Pill =
+    hud.smokeBombsHeld > 0
+      ? {
+          id: "smoke",
+          verb: "Use smoke",
+          text: `to hide from the guard (${hud.smokeBombsHeld} left)`,
+          icon: "/game/smoke-bomb@2x.png",
+          keyHint: "G",
+          disabled: !playing || busy,
+          onClick: () => engineRef.current?.useSmokeBomb(),
+        }
+      : {
+          id: "smoke",
+          verb: `Buy $${hud.fixer.smokeFeeUsdc.toFixed(2)}`,
+          text: "smoke bomb from the helper",
+          icon: "/game/smoke-bomb@2x.png",
+          keyHint: "B",
+          disabled: !playing || busy || agentState.revoked,
+          disabledReason: agentState.revoked ? "Helper is fired. No more smoke for sale" : undefined,
+          onClick: () => engineRef.current?.triggerBuySmokeBomb(),
+        };
+
+  const moves: Pill[] = [stepPill, donutPill, smokePill];
+  const pick =
+    !stepPill.disabled
+      ? "step"
+      : hud.guardMode === "chase" && hud.smokeBombsHeld > 0 && !smokePill.disabled
+        ? "smoke"
+        : !donutPill.disabled
+          ? "donut"
+          : null;
+  if (pick) {
+    const idx = moves.findIndex((m) => m.id === pick);
+    const [m] = moves.splice(idx, 1);
+    moves.unshift({ ...m, tone: "main" });
+  }
+
   const isLowTime = hud.phase === "playing" && hud.alarmSecondsLeft <= 10;
   const isChased = hud.phase === "playing" && hud.room === 1 && hud.guardMode === "chase";
   const showFail = hud.phase === "caught" || hud.phase === "laser_hit" || hud.phase === "timeout";
@@ -502,40 +616,32 @@ export function App() {
             </div>
           )}
 
-          <div className="hud-budget">
-            <span>
-              ${agentState.remainingUsdc.toFixed(2)} left of ${agentState.capUsdc.toFixed(2)} limit
-            </span>
-          </div>
         </div>
 
         <div className="hud-actions">
-          <button
-            type="button"
-            className="btn-ghost"
+          <ActionPill
+            size="sm"
+            verb={hud.paused ? "Resume" : "Pause"}
+            text="game"
+            keyHint="P"
             disabled={hud.phase !== "playing"}
-            aria-pressed={hud.paused}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              engineRef.current?.togglePause();
-            }}
-          >
-            {hud.paused ? "Resume" : "Pause"}
-          </button>
-          <button
-            type="button"
-            className="btn-ghost"
+            pressed={hud.paused}
+            onClick={() => engineRef.current?.togglePause()}
+          />
+          <ActionPill
+            size="sm"
+            verb="Sound"
+            text={muted ? "off" : "on"}
+            keyHint="M"
+            pressed={!muted}
+            label={muted ? "Sound off" : "Sound on"}
             onClick={() => {
               const next = !muted;
               setMuted(next);
               arcadeSound.muted = next;
             }}
-          >
-            {muted ? "Sound off" : "Sound on"}
-          </button>
-          <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>
-            For judges
-          </button>
+          />
+          <ActionPill size="sm" verb="For judges" text="receipts" onClick={() => setJudgeOpen(true)} />
         </div>
       </header>
 
@@ -740,124 +846,74 @@ export function App() {
 
       {/* BOTTOM HUD PANEL — solid Ink, 18px+ plain words, fixed FIRE control */}
       <footer className="hud-bottom">
-        <div className="hud-prompt-col">
-          <div className={`hud-prompt hud-prompt--${hud.bannerTone}`}>
+        <div className="hud-moves">
+          <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
             {hud.bannerText || hud.promptText}
           </div>
-
-          <div className="hud-context-buttons">
-            {hud.phase === "playing" && isChased && !agentState.revoked && (
-              <button
-                type="button"
-                className="btn-amber-sm"
-                disabled={Boolean(busyMessage)}
-                onClick={() => engineRef.current?.triggerChaseEscape()}
-              >
-                Pay ${hud.fixer.chaseEscapeFeeUsdc.toFixed(2)} to escape chase
-              </button>
-            )}
-
-            {hud.phase === "playing" && hud.room === 1 && !hud.door1Open && (
-              <button
-                type="button"
-                className="btn-amber-sm"
-                disabled={Boolean(busyMessage)}
-                onClick={() => engineRef.current?.triggerHudShortcutCharge()}
-              >
-                Pay ${hud.fixer.feeUsdc.toFixed(2)} &amp; open shortcut [E]
-              </button>
-            )}
-
-            {hud.phase === "playing" && hud.room === 2 && !hud.room2Blocked && !agentState.revoked && (
-              <button
-                type="button"
-                className="btn-amber-sm"
-                disabled={Boolean(busyMessage)}
-                onClick={() => engineRef.current?.triggerHudShortcutCharge()}
-              >
-                Try ${hud.fixer.feeUsdc.toFixed(2)} bypass [E]
-              </button>
-            )}
-
-            {hud.phase === "playing" && hud.room === 1 && (
-              <button
-                type="button"
-                className="btn-gadget"
-                disabled={hud.donutsHeld <= 0 || Boolean(busyMessage)}
-                onClick={() => engineRef.current?.tossDonut()}
-              >
-                Toss a donut ({hud.donutsHeld}) [F]
-              </button>
-            )}
-
-            {hud.phase === "playing" &&
-              (hud.smokeBombsHeld > 0 ? (
-                <button
-                  type="button"
-                  className="btn-smoke"
-                  disabled={Boolean(busyMessage)}
-                  onClick={() => engineRef.current?.useSmokeBomb()}
-                >
-                  Use smoke ({hud.smokeBombsHeld}) [G]
-                </button>
-              ) : (
-                !agentState.revoked && (
-                  <button
-                    type="button"
-                    className="btn-gadget"
-                    disabled={Boolean(busyMessage)}
-                    onClick={() => engineRef.current?.triggerBuySmokeBomb()}
-                  >
-                    Buy smoke (${hud.fixer.smokeFeeUsdc.toFixed(2)}) [B]
-                  </button>
-                )
-              ))}
-
-            {latestReceipt &&
-              (latestReceipt.href ? (
-                <a
-                  href={latestReceipt.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="receipt-pill"
-                >
-                  {latestReceipt.label} ↗
-                </a>
-              ) : (
-                <span className="receipt-pill receipt-pill--practice">{latestReceipt.label}</span>
-              ))}
+          <div className="act-list">
+            {moves.map((m) => (
+              <ActionPill key={m.id} {...m} />
+            ))}
           </div>
         </div>
 
-        <div className="hud-fixer-col">
-          <div className="fixer-header">
-            <img src="/game/fixer.png" alt="" width={24} height={24} className="fixer-icon" />
-            <strong>AI helper ({ens?.ensName || "kirikoscout.eth"})</strong>
-            <span className={`fixer-state fixer-state--${hud.fixer.action.toLowerCase()}`}>
-              {hud.fixer.action === "FAIR_OFFER"
-                ? `Offer $${hud.fixer.feeUsdc.toFixed(2)}`
-                : hud.fixer.action === "OVERCHARGE"
-                  ? `Demands $${hud.fixer.feeUsdc.toFixed(2)}`
-                  : hud.fixer.action === "FIRED"
-                    ? "Fired"
-                    : "Waiting"}
-            </span>
+        <div className="hud-helper">
+          <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
+            <div className="fixer-header">
+              <img src="/game/fixer.png" alt="" width={28} height={28} className="fixer-icon" />
+              <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
+              <span className={`fixer-state fixer-state--${hud.fixer.action.toLowerCase()}`}>
+                {hud.fixer.action === "FAIR_OFFER"
+                  ? "Fair offer"
+                  : hud.fixer.action === "OVERCHARGE"
+                    ? "Overcharging"
+                    : hud.fixer.action === "FIRED"
+                      ? "Fired"
+                      : "Waiting"}
+              </span>
+            </div>
+            <p className="fixer-reason">
+              {agentState.revoked ? "You fired me. I can't spend your money anymore." : hud.fixer.reason}
+            </p>
+            {offer && <ActionPill {...offer} />}
           </div>
-          <p className="fixer-reason">{hud.fixer.reason}</p>
-        </div>
 
-        <div className="hud-fire-col">
-          <button
-            type="button"
-            className={`btn-fire ${hud.room2Blocked && !agentState.revoked ? "btn-fire--pulse" : ""}`}
+          <ActionPill
+            tone="danger"
+            verb="Fire"
+            text="the helper and cancel its spending"
+            keyHint="X"
+            label={agentState.revoked ? "Helper fired." : "Fire this helper."}
             disabled={agentState.revoked || hud.phase === "title" || Boolean(busyMessage)}
+            disabledReason={agentState.revoked ? "Helper fired. Its spending is off." : undefined}
             onClick={() => void handleFireFixer()}
-          >
-            <span className="btn-fire__label">FIRE</span>
-            <span className="btn-fire__sub">
-              {agentState.revoked ? "Helper fired." : "Fire this helper."}
-            </span>
-          </button>
+          />
+
+          <p className="quiet-line">
+            ${agentState.capUsdc.toFixed(2)} limit registered{mode === "practice" ? " (practice)" : " on Hedera"} · $
+            {agentState.remainingUsdc.toFixed(2)} left
+            {limitReceipt?.href ? (
+              <>
+                {" · "}
+                <a href={limitReceipt.href} target="_blank" rel="noreferrer">
+                  view receipt
+                </a>
+              </>
+            ) : null}
+          </p>
+          {latestReceipt && latestReceipt !== limitReceipt && (
+            <p className="quiet-line">
+              Last: {latestReceipt.label}
+              {latestReceipt.href ? (
+                <>
+                  {" · "}
+                  <a href={latestReceipt.href} target="_blank" rel="noreferrer">
+                    view
+                  </a>
+                </>
+              ) : null}
+            </p>
+          )}
         </div>
       </footer>
 

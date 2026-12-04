@@ -33,16 +33,17 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
 ### Controls
 - **WASD / Arrow keys** — Move
 - **E / Space** — Pay & open shortcut door or take stairs
-- **F** — Toss a donut (distracts a patrolling or chasing guard)
+- **Shift** — Sprint (small bar bottom-left drains, then refills)
+- **Mouse click** — Throw a donut where you click (**F** throws ahead of you). It distracts a patrolling or chasing guard
 - **B** — Buy a smoke bomb from the AI helper (`$1.20`, real on-chain charge)
 - **G** — Use smoke bomb (breaks chases and blocks guard vision cones)
 - **X** (or Alarm Red **FIRE** button) — Fire the AI helper (on-chain `revoke`)
-- **R** — Retry · **M** — Mute / unmute audio
+- **R** — Retry (also the big Retry button on the Busted card) · **M** — Mute / unmute audio
 
 ### What to watch in the two-room loop
 1. **Room 1 (Lobby):**
-   - **Chase & hide:** If the guard spots the raccoon, a 4.5-second chase starts (`"A guard is chasing you. Hide!"`). Duck behind crates or counters to break line of sight (`"You got away."`), or use the fixer's mid-chase **paid escape**.
-   - **Donuts:** Grab a donut in the lobby and press **F** (`"Toss a donut"`). The guard walks over and pauses to eat it (`"The guard stopped for a donut."`).
+   - **Chase & hide:** If the guard spots the raccoon, a 6-second chase starts (`"A guard is chasing you. Hide!"`). Duck behind crates or counters to break line of sight (`"You got away."`), or use the fixer's mid-chase **paid escape**.
+   - **Donuts:** Grab a donut in the lobby, then click where to throw it (or press **F**) (`"Toss a donut"`). The guard walks over and pauses to eat it (`"The guard stopped for a donut."`).
    - **Smoke bomb:** Press **B** (or click **Buy smoke**) to buy a smoke bomb through the live ENS + Uniswap + Hedera spend-gate path; press **G** (`"Use smoke"`) to pop a smoke cloud that breaks chases and blocks vision cones.
    - **Shortcut door:** Approach the **SHORTCUT** door and press **E** (or click **Pay $1.50 & open shortcut**). The backend reads `kirikoscout.eth` live on Sepolia ENS, approves `$1.50` on Hedera Spend-Gate `0.0.11720604`, swaps `USDC -> ETH` on Sepolia Uniswap v3 *before* opening the door, pays the ENS address, stamps HCS `0.0.11720140`, and opens the door with a clickable receipt link.
 2. **Room 2 (Laser room):**

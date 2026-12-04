@@ -6,6 +6,14 @@ Your AI helper can unlock shortcuts, sell smoke bombs, or offer a paid escape mi
 
 No wallet, no account, and no private keys in the browser.
 
+![Kiriko title card](docs/screenshots/kiriko-title.png)
+
+![A guard spots the raccoon: the flashlight cone turns red, the goal is top left, the sprint bar is bottom left](docs/screenshots/kiriko-gameplay-chase.png)
+
+| Busted card | Win card | Guard patrol loop |
+| --- | --- | --- |
+| ![Busted card](docs/screenshots/kiriko-busted.png) | ![Win card](docs/screenshots/kiriko-win.png) | ![Guard patrol loop](docs/screenshots/kiriko-guard-patrol.png) |
+
 ---
 
 ## Quick start
@@ -32,8 +40,12 @@ See [JUDGES.md](JUDGES.md) for the 5-minute no-wallet judge walkthrough.
 
 ## Gameplay highlights
 
-- **Chase & hide (no instant restart):** Getting spotted starts a 4.5-second chase window. Duck behind crates or reception counters to break line of sight and shake the guard (`"You got away."`), or trigger a paid escape from your AI helper.
-- **Donuts (`F`):** Pick up donuts in the lobby and toss them to distract a patrolling or chasing guard (`"The guard stopped for a donut."`).
+- **Goal line, always on screen:** The top-left box tells you the next step ("1. Reach the shortcut door", "2. Grab the loot", "3. Get to the exit") with the room and your score.
+- **Guards walk a loop:** Each guard walks around the lobby past the crates, stops to look left and right, and changes the loop a little every lap. The flashlight cone turns the way the guard walks. It is a soft yellow wedge that turns red while the guard sees you, and crates block it. No guard walks near where you start.
+- **Chase & hide (no instant restart):** Getting spotted starts a 6-second chase window. Duck behind crates to break line of sight and shake the guard (`"You got away."`), sprint away, or trigger a paid escape from your AI helper.
+- **Sprint (`Shift`):** A small bar bottom-left drains while you sprint and refills when you walk.
+- **Donuts (click or `F`):** Pick up donuts in the lobby and click where you want to throw one (or press `F` to throw ahead of you). A guard walks over and stops to eat it (`"The guard stopped for a donut."`).
+- **Busted and win cards:** One big Retry button (or press `R`) shows your loot, money spent, and room reached.
 - **Smoke bomb (`B` to buy, `G` to use):** Buy a smoke bomb from the AI helper through the same live ENS + Uniswap + Hedera spend-gate path. Deploy it to break chases or block guard vision cones.
 - **Two rooms, one shared alarm timer:** Room 1 (Lobby) → Room 2 (Laser room). Grab the case and reach the exit before the clock hits zero.
 

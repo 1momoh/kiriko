@@ -9,7 +9,7 @@ import {
   type BackendStatus,
 } from "./game/api";
 import { KirikoEngine } from "./game/engine";
-import { arcadeSound } from "./game/sound";
+import { arcadeSound, heistMusic } from "./game/sound";
 import type {
   AgentGateState,
   ChargePurpose,
@@ -44,6 +44,7 @@ const INITIAL_HUD: HudSnapshot = {
   bannerText: null,
   bannerTone: "neutral",
   runElapsedSeconds: 0,
+  paused: false,
   goalStep: 1,
   goalText: "1. Reach the shortcut door",
   goalHint: "Or take the stairs (-5s)",
@@ -85,6 +86,7 @@ export function App() {
   const [latestReceipt, setLatestReceipt] = useState<ProofItem | null>(null);
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [interacted, setInteracted] = useState(false);
 
   const retryRef = useRef<() => void>(() => {});
   const modeRef = useRef(mode);
@@ -347,7 +349,9 @@ export function App() {
     engine.startLoop();
     if (import.meta.env.DEV) {
       // Dev only: lets browser tests read the game state. Removed from production builds.
-      (window as unknown as { __kiriko?: KirikoEngine }).__kiriko = engine;
+      const w = window as unknown as { __kiriko?: KirikoEngine; __kirikoMusic?: typeof heistMusic };
+      w.__kiriko = engine;
+      w.__kirikoMusic = heistMusic;
     }
 
     return () => {
@@ -378,6 +382,29 @@ export function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Music may only start after the first click or key press (browser autoplay rules)
+  useEffect(() => {
+    if (interacted) return;
+    const mark = () => setInteracted(true);
+    window.addEventListener("pointerdown", mark, { once: true });
+    window.addEventListener("keydown", mark, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", mark);
+      window.removeEventListener("keydown", mark);
+    };
+  }, [interacted]);
+
+  // Music follows Sound on/off and pauses with the game
+  useEffect(() => {
+    if (interacted && !muted && !hud.paused) {
+      heistMusic.start();
+    } else {
+      heistMusic.stop();
+    }
+  }, [interacted, muted, hud.paused]);
+
+  useEffect(() => () => heistMusic.stop(), []);
 
   const startGame = async (preferPractice = false) => {
     setStartingSession(true);
@@ -486,6 +513,18 @@ export function App() {
           <button
             type="button"
             className="btn-ghost"
+            disabled={hud.phase !== "playing"}
+            aria-pressed={hud.paused}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              engineRef.current?.togglePause();
+            }}
+          >
+            {hud.paused ? "Resume" : "Pause"}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
             onClick={() => {
               const next = !muted;
               setMuted(next);
@@ -570,6 +609,25 @@ export function App() {
                   <span>G: Use smoke</span>
                   <span>B: Buy smoke</span>
                   <span>X: Fire helper</span>
+                  <span>P / Esc: Pause</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PAUSED CARD */}
+          {hud.paused && hud.phase === "playing" && (
+            <div className="stage-overlay">
+              <div className="result-card result-card--pause">
+                <h2 className="result-title">Paused</h2>
+                <p className="result-copy">The alarm clock and the guards are frozen. Press P or Esc to carry on.</p>
+                <div className="title-buttons">
+                  <button type="button" className="btn-big" onClick={() => engineRef.current?.setPaused(false)}>
+                    Resume
+                  </button>
+                  <button type="button" className="btn-ghost btn-ghost--lg" onClick={retryRun}>
+                    Restart
+                  </button>
                 </div>
               </div>
             </div>

@@ -140,6 +140,7 @@ export class KirikoEngine {
   // Input state
   private keys = new Set<string>();
   private mouse = { tx: 0, ty: 0, inside: false };
+  private paused = false;
 
   // Sprint, score and run stats
   private sprint = 1;
@@ -290,6 +291,14 @@ export class KirikoEngine {
         e.preventDefault();
       }
     }
+    if (k === "p" || k === "escape") {
+      if (this.phase === "playing") {
+        e.preventDefault();
+        this.togglePause();
+        return;
+      }
+    }
+    if (this.paused) return;
     this.keys.add(k);
 
     if (this.phase === "playing") {
@@ -320,6 +329,24 @@ export class KirikoEngine {
     this.keys.clear();
   };
 
+  private handleVisibility = () => {
+    if (document.hidden && this.phase === "playing" && !this.paused) {
+      this.setPaused(true);
+    }
+  };
+
+  public setPaused(paused: boolean) {
+    if (paused && this.phase !== "playing") return;
+    if (this.paused === paused) return;
+    this.paused = paused;
+    this.keys.clear();
+    this.pushHud(true);
+  }
+
+  public togglePause() {
+    this.setPaused(!this.paused);
+  }
+
   private updateMouse(e: MouseEvent) {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
@@ -339,7 +366,7 @@ export class KirikoEngine {
   };
 
   private handleMouseDown = (e: MouseEvent) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || this.paused) return;
     this.updateMouse(e);
     if (this.phase === "playing") {
       this.tossDonut(this.mouse.tx, this.mouse.ty);
@@ -354,6 +381,7 @@ export class KirikoEngine {
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
     window.addEventListener("blur", this.handleBlur);
+    document.addEventListener("visibilitychange", this.handleVisibility);
     this.canvas.addEventListener("mousemove", this.handleMouseMove);
     this.canvas.addEventListener("mouseleave", this.handleMouseLeave);
     this.canvas.addEventListener("mousedown", this.handleMouseDown);
@@ -364,6 +392,7 @@ export class KirikoEngine {
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("keyup", this.handleKeyUp);
     window.removeEventListener("blur", this.handleBlur);
+    document.removeEventListener("visibilitychange", this.handleVisibility);
     this.canvas.removeEventListener("mousemove", this.handleMouseMove);
     this.canvas.removeEventListener("mouseleave", this.handleMouseLeave);
     this.canvas.removeEventListener("mousedown", this.handleMouseDown);
@@ -401,6 +430,7 @@ export class KirikoEngine {
 
   public resetRun(initialPhase: GamePhase = "playing") {
     this.phase = initialPhase;
+    this.paused = false;
     this.room = 1;
     this.alarmSecondsLeft = ALARM_START_SECONDS;
     this.runElapsedSeconds = 0;
@@ -538,7 +568,7 @@ export class KirikoEngine {
   }
 
   public triggerPrimaryInteract() {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.paused) return;
     const near = this.getNearInteractable();
     if (near === "door") {
       if (this.room === 1) {
@@ -578,7 +608,7 @@ export class KirikoEngine {
   }
 
   public triggerHudShortcutCharge() {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.paused) return;
     const decision = this.computeFixerDecision();
     if (this.room === 1 && !this.door1Open) {
       this.callbacks.onRequestFixerCharge(
@@ -598,7 +628,7 @@ export class KirikoEngine {
   }
 
   public triggerBuySmokeBomb() {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.paused) return;
     if (this.ext.revoked) {
       this.showBanner("Helper is fired. Cannot buy a smoke bomb.", "danger", 2500);
       return;
@@ -613,7 +643,7 @@ export class KirikoEngine {
   }
 
   public triggerChaseEscape() {
-    if (this.phase !== "playing" || this.room !== 1 || this.guard.mode !== "chase") return;
+    if (this.phase !== "playing" || this.paused || this.room !== 1 || this.guard.mode !== "chase") return;
     if (this.ext.revoked) {
       this.showBanner("Helper is fired. Duck behind cover!", "danger", 2500);
       return;
@@ -628,7 +658,7 @@ export class KirikoEngine {
   }
 
   public tossDonut(targetX?: number, targetY?: number) {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.paused) return;
     if (this.donutsHeld <= 0) {
       this.showBanner("No donuts left to toss.", "neutral", 1800);
       return;
@@ -687,7 +717,7 @@ export class KirikoEngine {
   }
 
   public useSmokeBomb() {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.paused) return;
     if (this.smokeBombsHeld <= 0) {
       this.showBanner("No smoke bomb held. Buy one from the helper.", "neutral", 2200);
       return;
@@ -836,6 +866,8 @@ export class KirikoEngine {
   }
 
   private update(dt: number, ts: number) {
+    // Paused: freeze the alarm, guards, chase timer, lasers and smoke
+    if (this.paused) return;
     const dtMs = dt * 1000;
 
     if (this.shakeMs > 0) this.shakeMs = Math.max(0, this.shakeMs - dtMs);
@@ -1409,6 +1441,7 @@ export class KirikoEngine {
       bannerText: this.bannerText,
       bannerTone: this.bannerTone,
       runElapsedSeconds: this.runElapsedSeconds,
+      paused: this.paused,
       goalStep: goal.step,
       goalText: goal.text,
       goalHint: goal.hint,

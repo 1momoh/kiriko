@@ -105,6 +105,7 @@ export interface HudSnapshot {
   bannerText: string | null;
   bannerTone: "neutral" | "good" | "danger";
   runElapsedSeconds: number;
+  paused: boolean;
   goalStep: 1 | 2 | 3;
   goalText: string;
   goalHint: string;

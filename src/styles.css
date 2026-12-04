@@ -249,6 +249,15 @@ a:focus-visible {
   background: #f8e0b8;
 }
 
+.result-card--pause .result-title {
+  color: var(--ink);
+}
+
+.btn-ghost--lg {
+  padding: 14px 26px;
+  font-size: 20px;
+}
+
 .result-card--win {
   background: #f1efc0;
 }

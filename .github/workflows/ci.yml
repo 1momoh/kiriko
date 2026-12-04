@@ -16,7 +16,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -24,6 +24,9 @@ jobs:
 
       - name: Verify hackathon repo and demo checks
         run: npm run verify
+
+      - name: Unit tests (helper prices, input checks)
+        run: npm test
 
       - name: Build production bundle
         run: npm run build

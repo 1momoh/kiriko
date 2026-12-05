@@ -1,6 +1,6 @@
 # Demo video script (about 3 minutes)
 
-For the builder to read in his own voice. ETHGlobal wants 2–4 minutes, real time, no AI voice. Plain words, a little slower than feels natural. Short pauses are fine. Screen-record https://kiriko.onrender.com in a normal browser window, with sound on so the music is heard.
+For the builder to read in his own voice. ETHGlobal wants 2–4 minutes, real time, no AI voice. Plain words, a little slower than feels natural. Short pauses are fine. Screen-record https://kiriko.onrender.com/?music=off in a normal browser window. ETHGlobal rejects videos that contain any music, so start with music off. Sound effects can stay on.
 
 Tip: before you record, open the site once so it is awake, and keep the "For judges" drawer closed until the end.
 

@@ -1,6 +1,6 @@
 /**
  * Minimal Web Audio arcade feedback for Kiriko.
- * Purely optional and muteable with M or the HUD toggle.
+ * Purely optional. The Effects pill mutes these; Music is separate.
  */
 class ArcadeSound {
   private ctx: AudioContext | null = null;
@@ -203,11 +203,18 @@ class HeistMusic {
     }
   };
 
+  /** When false, start() is a no-op so music cannot restart itself. */
+  enabled = true;
+
   start() {
+    if (!this.enabled) return;
     if (this.timer !== null) return;
     const ctx = this.ensure();
-    if (!ctx) return;
-    this.nextTime = ctx.currentTime + 0.08;
+    if (!ctx || !this.master) return;
+    const now = ctx.currentTime;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.setValueAtTime(0.32, now);
+    this.nextTime = now + 0.08;
     this.timer = window.setInterval(this.schedule, 50);
     this.schedule();
   }
@@ -217,7 +224,39 @@ class HeistMusic {
       window.clearInterval(this.timer);
       this.timer = null;
     }
+    if (this.master && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setValueAtTime(this.master.gain.value, now);
+      this.master.gain.linearRampToValueAtTime(0.0001, now + 0.05);
+    }
   }
 }
 
 export const heistMusic = new HeistMusic();
+
+if (typeof window !== "undefined") {
+  const w = window as unknown as {
+    __kirikoAudio?: {
+      readonly musicPlaying: boolean;
+      readonly musicEnabled: boolean;
+      readonly sfxMuted: boolean;
+    };
+  };
+  Object.defineProperty(w, "__kirikoAudio", {
+    configurable: true,
+    get() {
+      return {
+        get musicPlaying() {
+          return heistMusic.playing;
+        },
+        get musicEnabled() {
+          return heistMusic.enabled;
+        },
+        get sfxMuted() {
+          return arcadeSound.muted;
+        },
+      };
+    },
+  });
+}

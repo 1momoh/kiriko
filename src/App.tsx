@@ -10,6 +10,14 @@ import {
   type BackendStatus,
 } from "./game/api";
 import { KirikoEngine } from "./game/engine";
+import {
+  MUSIC_STORAGE_KEY,
+  SFX_STORAGE_KEY,
+  readInitialMusicOn,
+  readInitialSfxOn,
+  shouldPlayMusic,
+  writeStoredPref,
+} from "./game/audioPrefs";
 import { arcadeSound, heistMusic } from "./game/sound";
 import type {
   AgentGateState,
@@ -86,7 +94,17 @@ export function App() {
   const [proofs, setProofs] = useState<ProofItem[]>([]);
   const [latestReceipt, setLatestReceipt] = useState<ProofItem | null>(null);
   const [judgeOpen, setJudgeOpen] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [musicOn, setMusicOn] = useState(() => {
+    const on = readInitialMusicOn();
+    heistMusic.enabled = on;
+    if (!on) heistMusic.stop();
+    return on;
+  });
+  const [sfxOn, setSfxOn] = useState(() => {
+    const on = readInitialSfxOn();
+    arcadeSound.muted = !on;
+    return on;
+  });
   const [interacted, setInteracted] = useState(false);
 
   const retryRef = useRef<() => void>(() => {});
@@ -382,15 +400,24 @@ export function App() {
     });
   }, [agentState, quote]);
 
+  const setMusicPref = (on: boolean) => {
+    heistMusic.enabled = on;
+    if (!on) heistMusic.stop();
+    writeStoredPref(MUSIC_STORAGE_KEY, on);
+    setMusicOn(on);
+  };
+
+  const setSfxPref = (on: boolean) => {
+    arcadeSound.muted = !on;
+    writeStoredPref(SFX_STORAGE_KEY, on);
+    setSfxOn(on);
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "m") {
-        setMuted((prev) => {
-          const next = !prev;
-          arcadeSound.muted = next;
-          return next;
-        });
-      }
+      if (e.key.toLowerCase() !== "m" || e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      setMusicPref(!heistMusic.enabled);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -408,14 +435,15 @@ export function App() {
     };
   }, [interacted]);
 
-  // Music follows Sound on/off and pauses with the game
+  // Music follows the Music pill, never restarts when it is off, and pauses with the game
   useEffect(() => {
-    if (interacted && !muted && !hud.paused) {
+    heistMusic.enabled = musicOn;
+    if (shouldPlayMusic({ interacted, musicOn, paused: hud.paused })) {
       heistMusic.start();
     } else {
       heistMusic.stop();
     }
-  }, [interacted, muted, hud.paused]);
+  }, [interacted, musicOn, hud.paused]);
 
   useEffect(() => () => heistMusic.stop(), []);
 
@@ -646,16 +674,20 @@ export function App() {
           />
           <ActionPill
             size="sm"
-            verb="Sound"
-            text={muted ? "off" : "on"}
+            verb="Music"
+            text={musicOn ? "on" : "off"}
             keyHint="M"
-            pressed={!muted}
-            label={muted ? "Sound off" : "Sound on"}
-            onClick={() => {
-              const next = !muted;
-              setMuted(next);
-              arcadeSound.muted = next;
-            }}
+            pressed={musicOn}
+            label={musicOn ? "Music on" : "Music off"}
+            onClick={() => setMusicPref(!musicOn)}
+          />
+          <ActionPill
+            size="sm"
+            verb="Effects"
+            text={sfxOn ? "on" : "off"}
+            pressed={sfxOn}
+            label={sfxOn ? "Sound effects on" : "Sound effects off"}
+            onClick={() => setSfxPref(!sfxOn)}
           />
           <ActionPill size="sm" verb="For judges" text="receipts" onClick={() => setJudgeOpen(true)} />
         </div>

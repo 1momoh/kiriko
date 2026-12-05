@@ -45,7 +45,7 @@ To verify the repository and live testnet contracts:
 
 ```bash
 npm run verify   # expected last line: 12/12 passed (offline, the 5 network checks show SKIP: "7/12 passed (5 network skipped)")
-npm test         # expected: pass 12, fail 0 (spend-gate contract, helper prices, charge input checks)
+npm test         # expected: pass 16, fail 0 (spend-gate contract, helper prices, charge input checks, music and effects prefs)
 npm run build    # expected: "✓ built"
 ```
 
@@ -61,7 +61,7 @@ See [JUDGES.md](JUDGES.md) for the 5-minute no-wallet judge walkthrough.
 - **Sprint (`Shift`):** A small bar bottom-left drains while you sprint and refills when you walk.
 - **Donuts (click or `F`):** Pick up donuts in the lobby and click where you want to throw one (or press `F` to throw ahead of you). A guard walks over and stops to eat it (`"The guard stopped for a donut."`).
 - **Pause (`P`, `Esc`, or the Pause pill):** Freezes the alarm clock, the guards, and the chase timer. A cream "Paused" card offers Resume and Restart. The game also pauses if you switch tabs.
-- **Background music:** A quiet, looping "tiptoe" heist tune. It starts after your first click (browser rule), pauses with the game, and the Sound pill (or `M`) turns it off. See "Music source and licence" below.
+- **Background music:** A quiet, looping "tiptoe" heist tune. It starts after your first click (browser rule) and pauses with the game. The Music pill (or `M`) turns it off; sound effects have their own Effects pill. Add `?music=off` to the URL to start with music off (handy for a screen recording). See "Music source and licence" below.
 - **Action pills:** Every action at the bottom reads like a plain sentence: a verb chip, then the rest of the sentence, then its key. Actions you can't use yet stay faded and say why ("No donuts yet. Pick one up off the floor"). The helper talks in a speech bubble from `kirikoscout.eth`, and its paid offer sits inside the bubble.
 - **Busted and win cards:** One big Retry button (or press `R`) shows your loot, money spent, and room reached.
 - **Smoke bomb (`B` to buy, `G` to use):** Buy a smoke bomb from the AI helper through the same live ENS + Uniswap + Hedera spend-gate path. Deploy it to break chases or block guard vision cones.

@@ -22,7 +22,7 @@ Needs Node 22.18 or newer. The same setup in machine-readable form: [`docs/judge
 
 `npm run verify` runs local structural, naming, and safety checks plus optional read-only network checks against Hedera Testnet Mirror Node and Ethereum Sepolia public RPC.
 
-**Expected output:** the last line is `12/12 passed`. With no internet, the 5 network checks print `SKIP` and the last line is `7/12 passed (5 network skipped)`; the command still exits 0. `npm test` should print `pass 12` and `fail 0` (5 of them test the spend-gate contract in an in-memory EVM). `npm run build` ends with `✓ built`.
+**Expected output:** the last line is `12/12 passed`. With no internet, the 5 network checks print `SKIP` and the last line is `7/12 passed (5 network skipped)`; the command still exits 0. `npm test` should print `pass 16` and `fail 0` (5 of them test the spend-gate contract in an in-memory EVM; 4 test the music and sound-effects prefs). `npm run build` ends with `✓ built`.
 
 ---
 
@@ -46,7 +46,7 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
 - **G** — Use smoke bomb (breaks chases and blocks guard vision cones)
 - **X** (or Alarm Red **FIRE** button) — Fire the AI helper (on-chain `revoke`)
 - **R** — Retry (also the big Retry button on the Busted card)
-- **P / Esc** — Pause and resume (freezes the alarm, guards and chase timer) · **M** — Mute / unmute audio
+- **P / Esc** — Pause and resume (freezes the alarm, guards and chase timer) · **M** — Music on / off (sound effects have their own Effects pill)
 
 ### What to watch in the two-room loop
 1. **Room 1 (Lobby):**

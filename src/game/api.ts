@@ -10,6 +10,8 @@ import type {
 
 const API_BASE = (import.meta.env.VITE_KIRIKO_API_BASE as string | undefined) || "";
 
+export type ChargeProgress = Pick<ChargeResponse, "agentState" | "uniswapTx" | "payoutTx">;
+
 async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 60_000): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -24,8 +26,9 @@ async function requestJson<T>(path: string, init?: RequestInit, timeoutMs = 60_0
     });
     const data = await res.json();
     if (!res.ok) {
-      const err = new Error(data?.error || `HTTP ${res.status}`) as Error & { retryable?: boolean };
+      const err = new Error(data?.error || `HTTP ${res.status}`) as Error & { retryable?: boolean; progress?: ChargeProgress };
       err.retryable = Boolean(data?.retryable);
+      if (err.retryable) err.progress = data;
       throw err;
     }
     return data as T;
@@ -95,12 +98,12 @@ export async function fetchBackendStatus(): Promise<BackendStatus | null> {
   }
 }
 
-export async function startLiveSession(capUsdc = 5.0): Promise<StartSessionResponse> {
+export async function startLiveSession(): Promise<StartSessionResponse> {
   return requestJson<StartSessionResponse>(
     "/api/session/start",
     {
       method: "POST",
-      body: JSON.stringify({ capUsdc }),
+      body: "{}",
     },
     45_000,
   );
@@ -110,6 +113,12 @@ export async function fetchLiveQuote(amountUsdc = 1.5, sessionId?: string | null
   const qs = new URLSearchParams({ amountUsdc: amountUsdc.toFixed(2) });
   if (sessionId) qs.set("sessionId", sessionId);
   return requestJson<QuoteResponse>(`/api/fixer/quote?${qs.toString()}`, { method: "GET" }, 12_000);
+}
+
+export async function fetchSessionBudget(sessionId: string): Promise<AgentGateState> {
+  const qs = new URLSearchParams({ sessionId });
+  const { agentState } = await requestJson<{ agentState: AgentGateState }>(`/api/session/budget?${qs}`, { cache: "no-store" }, 4000);
+  return agentState;
 }
 
 export async function requestDoorCharge(params: {

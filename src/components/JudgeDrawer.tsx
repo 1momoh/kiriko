@@ -1,4 +1,5 @@
 import type { BackendStatus } from "../game/api";
+import { formatFeeUsd, formatUsd, type HelperBooks } from "../game/budget";
 import type { AgentGateState, EnsRecordInfo, ProofItem, QuoteInfo } from "../game/types";
 
 interface JudgeDrawerProps {
@@ -11,6 +12,8 @@ interface JudgeDrawerProps {
   ens: EnsRecordInfo | null;
   quote: QuoteInfo | null;
   proofs: ProofItem[];
+  books: HelperBooks;
+  room2Blocked: boolean;
 }
 
 export function JudgeDrawer({
@@ -23,9 +26,12 @@ export function JudgeDrawer({
   ens,
   quote,
   proofs,
+  books,
+  room2Blocked,
 }: JudgeDrawerProps) {
   if (!open) return null;
 
+  const ensName = ens?.ensName || "kirikoscout.eth";
   const spendGateHref =
     backendStatus?.spendGateHref || "https://hashscan.io/testnet/contract/0.0.11720604";
   const hcsTopicHref =
@@ -33,6 +39,11 @@ export function JudgeDrawer({
   const ensResolverHref =
     ens?.resolverHref ||
     "https://sepolia.etherscan.io/address/0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C";
+  const ensAppHref = `https://sepolia.app.ens.domains/${ensName}`;
+  const payoutAddress = ens?.payoutAddress || "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e";
+  const payoutAddressHref =
+    ens?.payoutAddressHref || `https://sepolia.etherscan.io/address/${payoutAddress}`;
+  const shortPayoutAddress = `${payoutAddress.slice(0, 6)}…${payoutAddress.slice(-4)}`;
 
   return (
     <div className="judge-backdrop" role="dialog" aria-modal="true" aria-label="For judges: live proofs">
@@ -67,10 +78,63 @@ export function JudgeDrawer({
           <div className="judge-chip">
             <span className="judge-label">Sepolia ENSv2 resolver</span>
             <a href={ensResolverHref} target="_blank" rel="noreferrer">
-              kirikoscout.eth ↗
+              {ensName} ↗
             </a>
           </div>
         </div>
+
+        <section className="judge-section">
+          <h3>Check {ensName}</h3>
+          <p className="judge-muted">
+            Follow the helper&apos;s name on Sepolia ENS, the address that receives payouts, and its full Hedera history:
+          </p>
+          <div className="judge-link-path" aria-label={`Check ${ensName} link path`}>
+            <a href={ensAppHref} target="_blank" rel="noreferrer" className="judge-path-step">
+              <span className="judge-path-step__k">1. ENS name (Sepolia)</span>
+              <strong>{ensName} ↗</strong>
+            </a>
+            <span className="judge-path-arrow" aria-hidden="true">→</span>
+            <a href={payoutAddressHref} target="_blank" rel="noreferrer" className="judge-path-step">
+              <span className="judge-path-step__k">2. Payout address</span>
+              <strong>{shortPayoutAddress} ↗</strong>
+            </a>
+            <span className="judge-path-arrow" aria-hidden="true">→</span>
+            <a href={hcsTopicHref} target="_blank" rel="noreferrer" className="judge-path-step">
+              <span className="judge-path-step__k">3. HCS history</span>
+              <strong>0.0.11720140 ↗</strong>
+            </a>
+          </div>
+        </section>
+
+        <section className="judge-section">
+          <h3>Helper&apos;s books (USD)</h3>
+          <dl className="judge-books-grid">
+            <div>
+              <dt>Earned</dt>
+              <dd>{formatUsd(books.earnedUsd)}</dd>
+              <span className="judge-books-note">Payouts received at the swap rate</span>
+            </div>
+            <div>
+              <dt>Gas</dt>
+              <dd>{formatUsd(books.gasUsd)}</dd>
+              <span className="judge-books-note">
+                {mode === "live" ? "Test ETH/HBAR gas paid by Kiriko" : "Practice mode"}
+              </span>
+            </div>
+            <div>
+              <dt>Fees</dt>
+              <dd>{formatFeeUsd(books.feesUsd)}</dd>
+              <span className="judge-books-note">Uniswap swap fees</span>
+            </div>
+            <div>
+              <dt>Net</dt>
+              <dd>{formatUsd(books.netUsd)}</dd>
+              <span className="judge-books-note">
+                Earned minus costs{room2Blocked ? " · $6.50 refused" : ""}
+              </span>
+            </div>
+          </dl>
+        </section>
 
         <section className="judge-section">
           <h3>How the 3 sponsor rails work in this run</h3>

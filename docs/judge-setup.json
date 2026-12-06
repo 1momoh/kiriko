@@ -14,7 +14,7 @@
     },
     {
       "cmd": "npm test",
-      "expect": "pass 16, fail 0"
+      "expect": "pass 21, fail 0"
     },
     {
       "cmd": "npm run build",

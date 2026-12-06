@@ -77,6 +77,7 @@ export interface ExternalGameState {
   spentUsdc: number;
   revoked: boolean;
   liveQuoteWeth: string | null;
+  ensName?: string;
 }
 
 export interface EngineCallbacks {
@@ -1678,15 +1679,20 @@ export class KirikoEngine {
 
     // AI Fixer
     const fixerBob = this.ext.revoked ? 0 : Math.round(Math.sin(this.fixer.bobPhase) * 2);
+    const fixerPx = this.fixer.x * TILE;
+    const fixerPy = this.fixer.y * TILE + fixerBob;
     ctx.save();
     if (this.ext.revoked) ctx.globalAlpha = 0.42;
     this.drawCenteredSprite(
       "fixer",
-      this.fixer.x * TILE,
-      this.fixer.y * TILE + fixerBob,
+      fixerPx,
+      fixerPy,
       this.fixerHitFlashMs > 0,
     );
     ctx.restore();
+
+    // Helper name tag (drawn before player so it never covers the raccoon)
+    this.drawHelperNameTag(ctx, fixerPx, fixerPy, this.ext.ensName || "kirikoscout.eth");
 
     // Player (clumsy raccoon in oversized trench coat & mask)
     let playerKey: SpriteKey = "player";
@@ -1907,6 +1913,113 @@ export class KirikoEngine {
           : PALETTE.seaGlass;
       this.ctx.fillRect(x + 12, y + 10, TILE - 24, TILE - 18);
     }
+  }
+
+  private drawHelperNameTag(ctx: CanvasRenderingContext2D, fx: number, fy: number, label: string) {
+    ctx.save();
+    if (this.ext.revoked) ctx.globalAlpha = 0.7;
+
+    const scale = CANVAS_W / Math.max(1, this.canvas.clientWidth);
+    const fontSize = Math.max(16, Math.min(34, Math.ceil(12 * scale)));
+    ctx.font = `bold ${fontSize}px 'Atkinson Hyperlegible Next', sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const padX = 10;
+    const w = Math.ceil(ctx.measureText(label).width) + padX * 2;
+    const h = fontSize + 10;
+    const arrowH = 6;
+    const arrowHalfW = 6;
+    const radius = h / 2;
+
+    // Default: above the helper sprite, clamped within the playfield bounds
+    let pillX = Math.round(Math.max(8, Math.min(CANVAS_W - w - 8, fx - w / 2)));
+    let pillY = Math.round(fy - TILE / 2 - h - arrowH - 2);
+    let placeBelow = false;
+
+    // Avoid overlapping the player sprite if the raccoon walks directly above the helper
+    const px = this.player.x * TILE;
+    const py = this.player.y * TILE;
+    const playerHalfW = TILE / 2;
+    const playerHalfH = TILE / 2;
+    const overlapsPlayer = (rx: number, ry: number) =>
+      rx < px + playerHalfW &&
+      rx + w > px - playerHalfW &&
+      ry - arrowH < py + playerHalfH &&
+      ry + h + arrowH > py - playerHalfH;
+
+    if (pillY < 8 || overlapsPlayer(pillX, pillY)) {
+      const belowY = Math.round(fy + TILE / 2 + arrowH + 2);
+      if (belowY + h <= CANVAS_H - 8 && !overlapsPlayer(pillX, belowY)) {
+        pillY = belowY;
+        placeBelow = true;
+      } else {
+        // Shift horizontally away from the player while staying above the helper
+        const shiftRight = px <= fx;
+        const shiftedX = shiftRight
+          ? Math.min(CANVAS_W - w - 8, Math.round(px + playerHalfW + 6))
+          : Math.max(8, Math.round(px - playerHalfW - w - 6));
+        pillX = shiftedX;
+        pillY = Math.max(8, pillY);
+      }
+    }
+
+    const tipX = Math.round(Math.max(pillX + radius + 4, Math.min(pillX + w - radius - 4, fx)));
+    const fill = this.ext.revoked ? "#E7DFC8" : PALETTE.cream;
+
+    // Subtle offset drop shadow matching the Hark cream/ink style
+    ctx.fillStyle = "rgba(30, 26, 20, 0.35)";
+    ctx.beginPath();
+    ctx.roundRect(pillX + 2, pillY + 2, w, h, radius);
+    ctx.fill();
+
+    // Pill body + pointer arrow drawn as a single crisp outline
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = PALETTE.text;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, w, h, radius);
+    ctx.fill();
+    ctx.stroke();
+
+    // Thin gold inner ring inside the pill
+    ctx.strokeStyle = this.ext.revoked ? "#C2B38A" : PALETTE.gold;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(pillX + 2.5, pillY + 2.5, w - 5, h - 5, Math.max(4, radius - 2));
+    ctx.stroke();
+
+    // Pointer triangle pointing at the helper sprite
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = PALETTE.text;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    if (!placeBelow) {
+      const baseY = pillY + h - 1;
+      ctx.moveTo(tipX - arrowHalfW, baseY);
+      ctx.lineTo(tipX, baseY + arrowH);
+      ctx.lineTo(tipX + arrowHalfW, baseY);
+    } else {
+      const baseY = pillY + 1;
+      ctx.moveTo(tipX - arrowHalfW, baseY);
+      ctx.lineTo(tipX, baseY - arrowH);
+      ctx.lineTo(tipX + arrowHalfW, baseY);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Clean seam cover so the triangle joins the pill seamlessly
+    ctx.fillStyle = fill;
+    if (!placeBelow) {
+      ctx.fillRect(tipX - arrowHalfW + 1, pillY + h - 3.5, arrowHalfW * 2 - 2, 3.5);
+    } else {
+      ctx.fillRect(tipX - arrowHalfW + 1, pillY, arrowHalfW * 2 - 2, 3.5);
+    }
+
+    // Label text
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText(label, Math.round(pillX + w / 2), Math.round(pillY + h / 2 + 0.5));
+    ctx.restore();
   }
 
   private drawTileTag(cx: number, y: number, text: string, color: string) {

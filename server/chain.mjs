@@ -359,6 +359,7 @@ export async function executeDoorCharge({
   reason,
   purpose = "shortcut_door",
   resume = null,
+  onAgentState,
 }) {
   const { sepoliaWallet, hederaWallet } = getOperatorWallets();
   const operatorAddr = await sepoliaWallet.getAddress();
@@ -408,6 +409,8 @@ export async function executeDoorCharge({
   }
 
   const agentState = await getSpendGateAgentState(agentAddress);
+
+  onAgentState?.(agentState);
 
   // 3. If Spend-Gate blocked or rejected after revoke, stamp refusal on HCS and do NOT swap/pay.
   if (parsedEventName !== "Spent") {

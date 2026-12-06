@@ -17,7 +17,7 @@ Scored as a fresh judge would: clone, read the README, run the stated commands. 
 | 11 | Trust model / who holds which key | 2 | Keys stay on the server; the browser has none; the spend-gate holds the limit. |
 | 12 | Adversarial evidence | 2 | Live `OverspendBlocked` and revoke transactions with HCS sequence numbers, plus input-check tests. |
 | 13 | Real vs simulated + honest limits | 2 | Practice mode, the local rule-based helper, latency, free-host sleep and the missing video are all stated. |
-| 14 | Tests + CI | 2 | CI runs `npm run verify`, `npm test` (12 tests, 5 on the contract) and `npm run build`. |
+| 14 | Tests + CI | 2 | CI runs `npm run verify`, `npm test` (22 tests, 5 on the contract) and `npm run build`. |
 | 15 | Machine-readable setup | 1 | `JUDGES.md` has the commands and expected output. `AGENTS.md` is left out on purpose. |
 | 16 | Demo video | 0 | Not recorded yet (ETHGlobal: 2–4 min, the builder's own voice, no AI voice). |
 

@@ -149,7 +149,7 @@ const server = http.createServer(async (req, res) => {
 
     // Start a guest session (registers a fresh dedicated fixer agent on Hedera spend-gate)
     if (req.method === "POST" && path === "/api/session/start") {
-      const body = await readBody(req);
+      await readBody(req);
       // The limit is set here, never by the browser.
       const capUsdc = CONFIG.defaultCapUsdc;
       // Behind Render's proxy every request comes from the proxy, so use the visitor address it forwards.
@@ -181,6 +181,7 @@ const server = http.createServer(async (req, res) => {
       const session = {
         sessionId,
         agentAddress: registered.agentAddress,
+        agentState: registered.agentState,
         capUsdc,
         createdAt: new Date().toISOString(),
         ens,
@@ -205,6 +206,12 @@ const server = http.createServer(async (req, res) => {
         ens,
         quote: initialQuote,
       });
+      return;
+    }
+
+    if (req.method === "GET" && path === "/api/session/budget") {
+      const session = sessions.get(url.searchParams.get("sessionId"));
+      sendJson(res, session ? 200 : 404, { agentState: session?.agentState });
       return;
     }
 
@@ -251,6 +258,7 @@ const server = http.createServer(async (req, res) => {
           reason: resume?.reason ?? reason,
           purpose,
           resume,
+          onAgentState: (state) => { session.agentState = state; },
         });
       } catch (err) {
         if (err?.pending) {
@@ -260,6 +268,9 @@ const server = http.createServer(async (req, res) => {
             live: true,
             sessionId: session.sessionId,
             retryable: true,
+            agentState: session.agentState,
+            uniswapTx: err.pending.progress.uniswapTx,
+            payoutTx: err.pending.progress.payoutTx,
             error: err.message,
           });
           return;
@@ -360,6 +371,7 @@ const server = http.createServer(async (req, res) => {
         reason,
       });
 
+      session.agentState = result.agentState;
       session.proofs.push(
         {
           label: "Helper FIRED (revoked on-chain)",

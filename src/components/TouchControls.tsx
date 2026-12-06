@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 interface TouchControlsProps {
   disabled: boolean;
@@ -10,6 +10,9 @@ interface TouchControlsProps {
   hasCase: boolean;
   doorLockedOut: boolean;
   sprint: number;
+  layout?: "deck" | "landscape";
+  leftOverlay?: ReactNode;
+  rightOverlay?: ReactNode;
   onMove: (x: number, y: number) => void;
   onSprintChange: (active: boolean) => void;
   onToss: () => void;
@@ -27,6 +30,9 @@ export function TouchControls({
   hasCase,
   doorLockedOut,
   sprint,
+  layout = "deck",
+  leftOverlay,
+  rightOverlay,
   onMove,
   onSprintChange,
   onToss,
@@ -179,77 +185,83 @@ export function TouchControls({
 
   return (
     <div
-      className={`touch-deck ${disabled ? "touch-deck--disabled" : ""}`}
+      className={`touch-deck ${layout === "landscape" ? "touch-deck--landscape" : ""} ${disabled ? "touch-deck--disabled" : ""}`}
       aria-label="Touch controls"
     >
-      <div className="touch-stick-wrap">
-        <div
-          ref={stickRef}
-          className={`touch-stick ${stickActive ? "touch-stick--active" : ""}`}
-          role="application"
-          aria-label="Move joystick"
-          onPointerDown={handleStickDown}
-          onPointerMove={handleStickMove}
-          onPointerUp={handleStickUp}
-          onPointerCancel={handleStickUp}
-          onLostPointerCapture={handleStickUp}
-        >
-          <span className="touch-stick__dir touch-stick__dir--n" aria-hidden="true">▲</span>
-          <span className="touch-stick__dir touch-stick__dir--s" aria-hidden="true">▼</span>
-          <span className="touch-stick__dir touch-stick__dir--w" aria-hidden="true">◄</span>
-          <span className="touch-stick__dir touch-stick__dir--e" aria-hidden="true">►</span>
+      <div className="touch-side touch-side--left">
+        {leftOverlay}
+        <div className="touch-stick-wrap">
           <div
-            className="touch-stick__knob"
-            style={{ transform: `translate3d(${knob.x.toFixed(1)}px, ${knob.y.toFixed(1)}px, 0)` }}
+            ref={stickRef}
+            className={`touch-stick ${stickActive ? "touch-stick--active" : ""}`}
+            role="application"
+            aria-label="Move joystick"
+            onPointerDown={handleStickDown}
+            onPointerMove={handleStickMove}
+            onPointerUp={handleStickUp}
+            onPointerCancel={handleStickUp}
+            onLostPointerCapture={handleStickUp}
           >
-            <span className="touch-stick__label">Move</span>
+            <span className="touch-stick__dir touch-stick__dir--n" aria-hidden="true">▲</span>
+            <span className="touch-stick__dir touch-stick__dir--s" aria-hidden="true">▼</span>
+            <span className="touch-stick__dir touch-stick__dir--w" aria-hidden="true">◄</span>
+            <span className="touch-stick__dir touch-stick__dir--e" aria-hidden="true">►</span>
+            <div
+              className="touch-stick__knob"
+              style={{ transform: `translate3d(${knob.x.toFixed(1)}px, ${knob.y.toFixed(1)}px, 0)` }}
+            >
+              <span className="touch-stick__label">Move</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="touch-buttons">
-        <button
-          type="button"
-          className={`touch-btn touch-btn--sprint ${sprintHeld ? "touch-btn--active" : ""}`}
-          disabled={disabled}
-          aria-pressed={sprintHeld}
-          aria-label="Sprint (hold)"
-          onPointerDown={handleSprintDown}
-          onPointerUp={handleSprintUp}
-          onPointerCancel={handleSprintUp}
-          onLostPointerCapture={handleSprintUp}
-        >
-          <span className="touch-btn__title">Sprint</span>
-          <span className="touch-sprint-bar" aria-hidden="true">
-            <span
-              className="touch-sprint-fill"
-              style={{ width: `${Math.round(Math.max(0, Math.min(1, sprint)) * 100)}%` }}
-            />
-          </span>
-        </button>
+      <div className="touch-side touch-side--right">
+        {rightOverlay}
+        <div className="touch-buttons">
+          <button
+            type="button"
+            className={`touch-btn touch-btn--sprint ${sprintHeld ? "touch-btn--active" : ""}`}
+            disabled={disabled}
+            aria-pressed={sprintHeld}
+            aria-label="Sprint (hold)"
+            onPointerDown={handleSprintDown}
+            onPointerUp={handleSprintUp}
+            onPointerCancel={handleSprintUp}
+            onLostPointerCapture={handleSprintUp}
+          >
+            <span className="touch-btn__title">Sprint</span>
+            <span className="touch-sprint-bar" aria-hidden="true">
+              <span
+                className="touch-sprint-fill"
+                style={{ width: `${Math.round(Math.max(0, Math.min(1, sprint)) * 100)}%` }}
+              />
+            </span>
+          </button>
 
-        <button
-          type="button"
-          className={`touch-btn touch-btn--toss ${canTossNow ? "touch-btn--ready" : "touch-btn--muted"}`}
-          disabled={disabled || !canTossNow}
-          aria-label={`Toss a donut (${donutsHeld} left)`}
-          onClick={onToss}
-        >
-          <img src="/game/donut@2x.png" alt="" className="touch-btn__icon" width={20} height={20} />
-          <span className="touch-btn__title">
-            Toss{donutsHeld > 0 ? ` (${donutsHeld})` : ""}
-          </span>
-        </button>
+          <button
+            type="button"
+            className={`touch-btn touch-btn--toss ${canTossNow ? "touch-btn--ready" : "touch-btn--muted"}`}
+            disabled={disabled || !canTossNow}
+            aria-label={`Toss a donut (${donutsHeld} left)`}
+            onClick={onToss}
+          >
+            <img src="/game/donut@2x.png" alt="" className="touch-btn__icon" width={20} height={20} />
+            <span className="touch-btn__title">
+              Toss{donutsHeld > 0 ? ` (${donutsHeld})` : ""}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          className={`touch-btn touch-btn--open ${canInteractNow ? "touch-btn--ready" : ""}`}
-          disabled={disabled || !canInteractNow}
-          aria-label={interactLabel}
-          onClick={onInteract}
-        >
-          <span className="touch-btn__title">{interactLabel}</span>
-        </button>
+          <button
+            type="button"
+            className={`touch-btn touch-btn--open ${canInteractNow ? "touch-btn--ready" : ""}`}
+            disabled={disabled || !canInteractNow}
+            aria-label={interactLabel}
+            onClick={onInteract}
+          >
+            <span className="touch-btn__title">{interactLabel}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

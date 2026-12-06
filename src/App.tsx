@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionPill } from "./components/ActionPill";
+import { BudgetMeter } from "./components/BudgetMeter";
 import { JudgeDrawer } from "./components/JudgeDrawer";
 import { TouchControls } from "./components/TouchControls";
 import {
   fetchBackendStatus,
   fetchLiveQuote,
+  fetchSessionBudget,
   requestDoorCharge,
   requestFireFixer,
   startLiveSession,
   type BackendStatus,
+  type ChargeProgress,
 } from "./game/api";
+import {
+  computeBudgetMeter,
+  computeHelperBooks,
+  formatUsd,
+  formatFeeUsd,
+  payoutValueUsd,
+} from "./game/budget";
 import { KirikoEngine } from "./game/engine";
 import {
   MUSIC_STORAGE_KEY,
@@ -64,18 +74,20 @@ const INITIAL_HUD: HudSnapshot = {
   sprinting: false,
 };
 
-const PHONE_MEDIA_QUERY = "(max-width: 768px), (pointer: coarse)";
+const PHONE_MEDIA_QUERY =
+  "(max-width: 768px), (pointer: coarse), ((max-height: 520px) and (max-width: 1024px))";
+const PHONE_LANDSCAPE_QUERY = "(orientation: landscape) and (max-height: 540px)";
 
-function useIsPhone(): boolean {
-  const [isPhone, setIsPhone] = useState(() => {
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => {
     if (typeof window === "undefined" || !window.matchMedia) return false;
-    return window.matchMedia(PHONE_MEDIA_QUERY).matches;
+    return window.matchMedia(query).matches;
   });
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia(PHONE_MEDIA_QUERY);
-    const update = () => setIsPhone(mq.matches);
+    const mq = window.matchMedia(query);
+    const update = () => setMatches(mq.matches);
     update();
     if (mq.addEventListener) {
       mq.addEventListener("change", update);
@@ -83,9 +95,9 @@ function useIsPhone(): boolean {
     }
     mq.addListener(update);
     return () => mq.removeListener(update);
-  }, []);
+  }, [query]);
 
-  return isPhone;
+  return matches;
 }
 
 function formatAlarm(seconds: number): string {
@@ -118,9 +130,15 @@ export function App() {
   const [quote, setQuote] = useState<QuoteInfo | null>(null);
   const [proofs, setProofs] = useState<ProofItem[]>([]);
   const [latestReceipt, setLatestReceipt] = useState<ProofItem | null>(null);
+  const [runSwaps, setRunSwaps] = useState<Record<string, NonNullable<ChargeProgress["uniswapTx"]>>>({});
+  const [runPayouts, setRunPayouts] = useState<Record<string, number>>({});
+  const [budgetBlockedFlash, setBudgetBlockedFlash] = useState(false);
+  const blockedFlashTimerRef = useRef<number | null>(null);
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const isPhone = useIsPhone();
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const isShortLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
+  const isPhoneLandscape = isPhone && isShortLandscape;
   const menuRef = useRef<HTMLDialogElement>(null);
   const phoneModalOpen = isPhone && (menuOpen || judgeOpen);
   const [musicOn, setMusicOn] = useState(() => {
@@ -151,6 +169,33 @@ export function App() {
     }
   }, []);
 
+  const clearBlockedFlash = useCallback(() => {
+    if (blockedFlashTimerRef.current !== null) {
+      window.clearTimeout(blockedFlashTimerRef.current);
+      blockedFlashTimerRef.current = null;
+    }
+    setBudgetBlockedFlash(false);
+  }, []);
+
+  const triggerBlockedFlash = useCallback(() => {
+    if (blockedFlashTimerRef.current !== null) {
+      window.clearTimeout(blockedFlashTimerRef.current);
+    }
+    setBudgetBlockedFlash(true);
+    blockedFlashTimerRef.current = window.setTimeout(() => {
+      blockedFlashTimerRef.current = null;
+      setBudgetBlockedFlash(false);
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (blockedFlashTimerRef.current !== null) {
+        window.clearTimeout(blockedFlashTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -178,6 +223,15 @@ export function App() {
     };
   }, []);
 
+  const recordChargeProgress = useCallback(({ agentState, uniswapTx, payoutTx }: ChargeProgress) => {
+    if (agentState) setAgentState(agentState);
+    if (uniswapTx) setRunSwaps((prev) => ({ ...prev, [uniswapTx.tx]: uniswapTx }));
+    if (payoutTx) {
+      const earned = payoutValueUsd(payoutTx, uniswapTx);
+      setRunPayouts((prev) => ({ ...prev, [payoutTx.tx]: earned }));
+    }
+  }, []);
+
   const handleFixerCharge = useCallback(
     async (room: RoomId, feeUsdc: number, reason: string, purpose: ChargePurpose) => {
       const engine = engineRef.current;
@@ -199,6 +253,23 @@ export function App() {
           `Checking Hedera spend limit & swapping $${feeUsdc.toFixed(2)} on Uniswap...`,
         );
 
+        const sessionId = sessionIdRef.current;
+        let watching = true;
+        let pollTimer: number;
+        const watchBudget = async () => {
+          if (!sessionId) return;
+          try {
+            const state = await fetchSessionBudget(sessionId);
+            if (watching) {
+              setAgentState((prev) => state.spentUsdc >= prev.spentUsdc ? state : prev);
+            }
+          } catch {
+            // The charge response will also carry the latest budget.
+          }
+          if (watching) pollTimer = window.setTimeout(watchBudget, 1500);
+        };
+        pollTimer = window.setTimeout(watchBudget, 1500);
+
         try {
           // If the charge was approved but the swap or payout did not finish, the server keeps
           // the unfinished payment and finishes it on the next call (no second charge). Try up to 3 times.
@@ -213,13 +284,15 @@ export function App() {
                 purpose,
               });
             } catch (e) {
-              if (!(e as { retryable?: boolean }).retryable || attempt >= 2) throw e;
+              const failure = e as { retryable?: boolean; progress?: ChargeProgress };
+              if (failure.progress) recordChargeProgress(failure.progress);
+              if (!failure.retryable || attempt >= 2) throw e;
               setBusyMessage(`Charged, but the payment did not finish. Finishing it now (try ${attempt + 2} of 3)...`);
             }
           }
 
           if (res.sessionId) setSessionId(res.sessionId);
-          if (res.agentState) setAgentState(res.agentState);
+          recordChargeProgress(res);
           if (res.ens) setEns(res.ens);
           if (res.quote) setQuote(res.quote);
 
@@ -277,12 +350,17 @@ export function App() {
               });
             }
             pushProof(newProofs);
+            if (!res.agentState?.revoked) {
+              triggerBlockedFlash();
+            }
             engine.onFixerChargeResolved((res.room as RoomId) ?? room, res.purpose ?? purpose, false, res.message);
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : "Testnet request failed";
           engine.onFixerChargeResolved(room, purpose, false, `Network error: ${msg}`);
         } finally {
+          watching = false;
+          window.clearTimeout(pollTimer);
           setBusyMessage(null);
         }
         return;
@@ -291,6 +369,9 @@ export function App() {
       // Practice mode fallback (clearly labelled)
       const current = agentStateRef.current;
       if (current.revoked || feeUsdc > current.remainingUsdc) {
+        if (!current.revoked) {
+          triggerBlockedFlash();
+        }
         pushProof([
           {
             label: `Practice: ${label} ($${feeUsdc.toFixed(2)}) blocked`,
@@ -332,12 +413,13 @@ export function App() {
         engine.onFixerChargeResolved(room, purpose, true);
       }
     },
-    [pushProof],
+    [pushProof, recordChargeProgress, triggerBlockedFlash],
   );
 
   const handleFireFixer = useCallback(async () => {
     const current = agentStateRef.current;
     if (current.revoked) return;
+    clearBlockedFlash();
 
     if (modeRef.current === "live" && sessionIdRef.current) {
       setBusyMessage("Revoking helper on Hedera spend-gate...");
@@ -349,7 +431,7 @@ export function App() {
         if (res.agentState) {
           setAgentState(res.agentState);
         } else {
-          setAgentState((prev) => ({ ...prev, revoked: true }));
+          setAgentState((prev) => ({ ...prev, revoked: true, remainingUsdc: 0 }));
         }
         const items: ProofItem[] = [];
         if (res.revokeTx) {
@@ -378,7 +460,7 @@ export function App() {
       return;
     }
 
-    setAgentState((prev) => ({ ...prev, revoked: true }));
+    setAgentState((prev) => ({ ...prev, revoked: true, remainingUsdc: 0 }));
     pushProof([
       {
         label: "Practice: Helper fired (spend access off)",
@@ -388,7 +470,7 @@ export function App() {
         isPractice: true,
       },
     ]);
-  }, [pushProof]);
+  }, [clearBlockedFlash, pushProof]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -426,8 +508,9 @@ export function App() {
       spentUsdc: agentState.spentUsdc,
       revoked: agentState.revoked,
       liveQuoteWeth: quote?.amountOutWeth ?? null,
+      ensName: ens?.ensName || "kirikoscout.eth",
     });
-  }, [agentState, quote]);
+  }, [agentState, quote, ens]);
 
   const setMusicPref = (on: boolean) => {
     heistMusic.enabled = on;
@@ -516,11 +599,14 @@ export function App() {
     setStartingSession(true);
     setProofs([]);
     setLatestReceipt(null);
+    setRunSwaps({});
+    setRunPayouts({});
+    clearBlockedFlash();
 
     if (!preferPractice && backendStatus?.mode === "live") {
       try {
-        setBusyMessage("Registering $5.00 spend limit on Hedera...");
-        const started = await startLiveSession(5.0);
+        setBusyMessage("Registering spend limit on Hedera...");
+        const started = await startLiveSession();
         setMode("live");
         setSessionId(started.sessionId);
         setAgentState(started.agentState);
@@ -528,7 +614,7 @@ export function App() {
         setQuote(started.quote);
         pushProof([
           {
-            label: "Session $5.00 spend limit registered",
+            label: `Session ${formatUsd(started.agentState.capUsdc)} spend limit registered`,
             network: "Hedera Testnet",
             tx: started.registerTx.tx,
             href: started.registerTx.href,
@@ -740,12 +826,293 @@ export function App() {
   const showFail = hud.phase === "caught" || hud.phase === "laser_hit" || hud.phase === "timeout";
   const showEscaped = hud.phase === "escaped";
   const runOver = showFail || showEscaped;
+  const budgetMeter = computeBudgetMeter(agentState, budgetBlockedFlash);
+  const helperBooks = computeHelperBooks({
+    payoutsUsd: Object.values(runPayouts),
+    swaps: Object.values(runSwaps).map(({ amountInUsdc, feeTier }) => ({
+      amountInUsdc: Number(amountInUsdc),
+      feeTier,
+    })),
+  });
+
+  const stageElement = (
+    <main className="stage-wrap">
+      <div className="canvas-frame">
+        <canvas ref={canvasRef} className="game-canvas" aria-label="Kiriko 2D arcade playfield" />
+
+        {/* GOAL LINE: always on screen, top left */}
+        {hud.phase !== "title" && (
+          <div className="goal-box" aria-live="polite">
+            <div className="goal-line">{hud.goalText}</div>
+            <div className="goal-meta">
+              {roomName} · Score {hud.score}
+            </div>
+            <div className="goal-hint">{hud.goalHint}</div>
+          </div>
+        )}
+
+        {/* TITLE OVERLAY */}
+        {hud.phase === "title" && (
+          <div className="stage-overlay">
+            <div className="title-card">
+              <img
+                src="/game/title@2x.png"
+                alt="Kiriko"
+                className="title-lockup"
+                width={360}
+                height={88}
+              />
+              <p className="title-pitch">
+                Play a clumsy raccoon in an oversized trench coat. Duck behind cover, toss donuts,
+                grab the case, and escape before the alarm runs out.
+              </p>
+              <p className="title-goal">Your goal: reach the door, grab the loot, get to the exit.</p>
+              <p className="title-sub">
+                Your AI helper can unlock shortcuts or sell smoke bombs — under a real spending
+                limit you can revoke at any time. No wallet needed: it is test money, paid by Kiriko.
+              </p>
+
+              <div className="title-buttons">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={startingSession}
+                  onClick={() => void startGame(false)}
+                >
+                  {startingSession
+                    ? "Starting session..."
+                    : backendStatus?.mode === "live"
+                      ? "Play Kiriko (Live testnet)"
+                      : "Play Kiriko"}
+                </button>
+                {backendStatus?.mode === "live" && (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    disabled={startingSession}
+                    onClick={() => void startGame(true)}
+                  >
+                    Practice mode
+                  </button>
+                )}
+              </div>
+
+              <div className="controls-legend">
+                {isPhone ? (
+                  <span>Left thumb: Move · Right thumb: Sprint, Toss, Open</span>
+                ) : (
+                  <>
+                    <span>WASD / Arrows: Move</span>
+                    <span>Shift: Sprint</span>
+                    <span>Click or F: Throw donut</span>
+                    <span>E: Door / Stairs</span>
+                    <span>G: Use smoke</span>
+                    <span>B: Buy smoke</span>
+                    <span>X: Fire helper</span>
+                    <span>P / Esc: Pause</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PAUSED CARD */}
+        {hud.paused && hud.phase === "playing" && (
+          <div className="stage-overlay">
+            <div className="result-card result-card--pause">
+              <h2 className="result-title">Paused</h2>
+              <p className="result-copy">
+                {isPhone
+                  ? "The alarm clock and the guards are frozen. Tap Resume to carry on."
+                  : "The alarm clock and the guards are frozen. Press P or Esc to carry on."}
+              </p>
+              <div className="title-buttons">
+                <button type="button" className="btn-big" onClick={() => engineRef.current?.setPaused(false)}>
+                  Resume
+                </button>
+                <button type="button" className="btn-ghost btn-ghost--lg" onClick={retryRun}>
+                  Restart
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* CHARGING / ON-CHAIN WAIT TOAST */}
+        {busyMessage && hud.phase !== "title" && (
+          <div className="stage-toast" role="status" aria-live="polite">
+            <span className="spinner-dot" />
+            <span>{busyMessage}</span>
+          </div>
+        )}
+
+        {/* BUSTED CARD */}
+        {showFail && (
+          <div className="stage-overlay">
+            <div className="result-card result-card--fail">
+              <h2 className="result-title">Busted!</h2>
+              <p className="result-copy">
+                {hud.phase === "caught"
+                  ? "A guard got you. Next time, duck behind a crate or throw a donut."
+                  : hud.phase === "laser_hit"
+                    ? "You tripped a laser. Cross it while the beam is dark."
+                    : "The alarm went off. The shortcut door saves time."}
+              </p>
+              <dl className="result-stats">
+                <div>
+                  <dt>Loot</dt>
+                  <dd>{lootText}</dd>
+                </div>
+                <div>
+                  <dt>Money spent</dt>
+                  <dd>{spentText}</dd>
+                </div>
+                <div>
+                  <dt>Room reached</dt>
+                  <dd>{roomReachedName}</dd>
+                </div>
+                <div>
+                  <dt>Score</dt>
+                  <dd>{hud.score}</dd>
+                </div>
+              </dl>
+              <button type="button" className="btn-big" onClick={retryRun}>
+                {isPhone ? "Retry" : "Retry (R)"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ESCAPE OVERLAY */}
+        {showEscaped && (
+          <div className="stage-overlay">
+            <div className="result-card result-card--win">
+              <h2 className="result-title">Escaped with the case!</h2>
+              <p className="result-copy">You got away clean. Nice work, raccoon.</p>
+              <dl className="result-stats">
+                <div>
+                  <dt>Loot</dt>
+                  <dd>{lootText}</dd>
+                </div>
+                <div>
+                  <dt>Money spent</dt>
+                  <dd>{spentText}</dd>
+                </div>
+                <div>
+                  <dt>Time left</dt>
+                  <dd>{formatAlarm(hud.alarmSecondsLeft)}</dd>
+                </div>
+                <div>
+                  <dt>Score</dt>
+                  <dd>{hud.score}</dd>
+                </div>
+              </dl>
+
+              <div className="win-books" aria-label="Helper's books in USD">
+                <div className="win-books__head">
+                  <span>Helper&apos;s books (USD)</span>
+                  <span className="win-books__status">
+                    {agentState.revoked ? "Fired (revoked)" : "Active"}
+                    {hud.room2Blocked ? " · $6.50 grab refused" : ""}
+                  </span>
+                </div>
+                <dl className="win-books__grid">
+                  <div>
+                    <dt>Earned</dt>
+                    <dd>{formatUsd(helperBooks.earnedUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt>Gas</dt>
+                    <dd>{formatUsd(helperBooks.gasUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt>Fees</dt>
+                    <dd>{formatFeeUsd(helperBooks.feesUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt>Net</dt>
+                    <dd>{formatUsd(helperBooks.netUsd)}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {proofs.length > 0 && (
+                <div className="win-proofs">
+                  {proofs.slice(0, 5).map((p, idx) => (
+                    <div key={`${p.tx}-${idx}`} className="win-proof-row">
+                      <span>{p.label}</span>
+                      {p.href ? (
+                        <a href={p.href} target="_blank" rel="noreferrer">
+                          View tx ↗
+                        </a>
+                      ) : (
+                        <span>Practice</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="title-buttons">
+                <button type="button" className="btn-big" onClick={retryRun}>
+                  {isPhone ? "Play again" : "Play again (R)"}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>
+                  All receipts
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* PHONE LANDSCAPE SIDE OVERLAYS: joystick left edge, action buttons right edge */}
+      {isPhoneLandscape && hud.phase !== "title" && !runOver && !hud.paused && (
+        <TouchControls
+          layout="landscape"
+          disabled={!playing || busy || phoneModalOpen}
+          donutsHeld={hud.donutsHeld}
+          room={hud.room}
+          nearInteractable={hud.nearInteractable}
+          door1Open={hud.door1Open}
+          hasCase={hud.hasCase}
+          doorLockedOut={agentState.revoked || hud.room2Blocked}
+          sprint={hud.sprint}
+          leftOverlay={
+            <div className={`landscape-helper-chip ${agentState.revoked ? "landscape-helper-chip--fired" : ""}`}>
+              <div className="landscape-helper-chip__head">
+                <img src="/game/fixer.png" alt="" width={18} height={18} className="fixer-icon" />
+                <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
+              </div>
+              <p className="landscape-helper-chip__msg">{phonePrompt}</p>
+            </div>
+          }
+          rightOverlay={
+            phoneAction ? (
+              <div className="landscape-action-pill">
+                <ActionPill {...phoneAction} />
+              </div>
+            ) : null
+          }
+          onMove={handleTouchMove}
+          onSprintChange={handleTouchSprint}
+          onToss={handleTouchToss}
+          onInteract={handleTouchInteract}
+        />
+      )}
+    </main>
+  );
 
   return (
-    <div className={`arcade-shell ${isPhone ? "arcade-shell--phone" : ""}`}>
-      {/* TOP HUD PANEL — solid Ink, off the playfield */}
+    <div
+      className={`arcade-shell ${isPhone ? "arcade-shell--phone" : "arcade-shell--desktop"} ${
+        isPhoneLandscape ? "arcade-shell--phone-landscape" : ""
+      }`}
+    >
+      {/* TOP HUD PANEL */}
       {isPhone ? (
-        <header className="hud-top hud-top--phone">
+        <header className={`hud-top hud-top--phone ${isPhoneLandscape ? "hud-top--phone-landscape" : ""}`}>
           <div className="hud-phone-status">
             <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
               {hud.hasCase && (
@@ -753,6 +1120,8 @@ export function App() {
               )}
               <span>{isChased ? formatAlarm(hud.alarmSecondsLeft) : `Alarm ${formatAlarm(hud.alarmSecondsLeft)}`}</span>
             </div>
+
+            {isPhoneLandscape && hud.phase !== "title" && <BudgetMeter meter={budgetMeter} compact />}
 
             {isChased && (
               <div className="hud-chase-pill" role="alert">
@@ -785,7 +1154,7 @@ export function App() {
       ) : (
         <header className="hud-top">
           <div className="hud-brand">
-            <img src="/logo.svg" alt="" className="hud-logo" width={28} height={28} />
+            <img src="/logo.svg" alt="" className="hud-logo" width={26} height={26} />
             <span className="hud-title">Kiriko</span>
             <span className={`mode-pill mode-pill--${mode}`}>
               {mode === "live" ? "Live testnet" : "Practice mode"}
@@ -795,10 +1164,12 @@ export function App() {
           <div className="hud-status-group">
             <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
               {hud.hasCase && (
-                <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={24} height={24} />
+                <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={22} height={22} />
               )}
-              <span>Alarm in {formatAlarm(hud.alarmSecondsLeft)}</span>
+              <span>Alarm {formatAlarm(hud.alarmSecondsLeft)}</span>
             </div>
+
+            {hud.phase !== "title" && <BudgetMeter meter={budgetMeter} />}
 
             {isChased && (
               <div className="hud-chase-pill" role="alert">
@@ -811,10 +1182,11 @@ export function App() {
             <ActionPill
               size="sm"
               verb={hud.paused ? "Resume" : "Pause"}
-              text="game"
+              text=""
               keyHint="P"
               disabled={hud.phase !== "playing"}
               pressed={hud.paused}
+              label={hud.paused ? "Resume game" : "Pause game"}
               onClick={() => engineRef.current?.togglePause()}
             />
             <ActionPill
@@ -834,359 +1206,161 @@ export function App() {
               label={sfxOn ? "Sound effects on" : "Sound effects off"}
               onClick={() => setSfxPref(!sfxOn)}
             />
-            <ActionPill size="sm" verb="For judges" text="receipts" onClick={() => setJudgeOpen(true)} />
+            <ActionPill
+              size="sm"
+              verb="For judges"
+              text=""
+              label="For judges: receipts"
+              onClick={() => setJudgeOpen(true)}
+            />
           </div>
         </header>
       )}
 
-      {/* PLAYFIELD STAGE */}
-      <main className="stage-wrap">
-        <div className="canvas-frame">
-          <canvas ref={canvasRef} className="game-canvas" aria-label="Kiriko 2D arcade playfield" />
-
-          {/* GOAL LINE: always on screen, top left */}
-          {hud.phase !== "title" && (
-            <div className="goal-box" aria-live="polite">
-              <div className="goal-line">{hud.goalText}</div>
-              <div className="goal-meta">
-                {roomName} · Score {hud.score}
-              </div>
-              <div className="goal-hint">{hud.goalHint}</div>
-            </div>
-          )}
-
-          {/* TITLE OVERLAY */}
-          {hud.phase === "title" && (
-            <div className="stage-overlay">
-              <div className="title-card">
-                <img
-                  src="/game/title@2x.png"
-                  alt="Kiriko"
-                  className="title-lockup"
-                  width={360}
-                  height={88}
-                />
-                <p className="title-pitch">
-                  Play a clumsy raccoon in an oversized trench coat. Duck behind cover, toss donuts,
-                  grab the case, and escape before the alarm runs out.
-                </p>
-                <p className="title-goal">Your goal: reach the door, grab the loot, get to the exit.</p>
-                <p className="title-sub">
-                  Your AI helper can unlock shortcuts or sell smoke bombs — under a real spending
-                  limit you can revoke at any time. No wallet needed: it is test money, paid by Kiriko.
-                </p>
-
-                <div className="title-buttons">
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={startingSession}
-                    onClick={() => void startGame(false)}
-                  >
-                    {startingSession
-                      ? "Starting session..."
-                      : backendStatus?.mode === "live"
-                        ? "Play Kiriko (Live testnet)"
-                        : "Play Kiriko"}
-                  </button>
-                  {backendStatus?.mode === "live" && (
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      disabled={startingSession}
-                      onClick={() => void startGame(true)}
-                    >
-                      Practice mode
-                    </button>
-                  )}
-                </div>
-
-                <div className="controls-legend">
-                  {isPhone ? (
-                    <span>Left thumb: Move · Right thumb: Sprint, Toss, Open</span>
-                  ) : (
-                    <>
-                      <span>WASD / Arrows: Move</span>
-                      <span>Shift: Sprint</span>
-                      <span>Click or F: Throw donut</span>
-                      <span>E: Door / Stairs</span>
-                      <span>G: Use smoke</span>
-                      <span>B: Buy smoke</span>
-                      <span>X: Fire helper</span>
-                      <span>P / Esc: Pause</span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* PAUSED CARD */}
-          {hud.paused && hud.phase === "playing" && (
-            <div className="stage-overlay">
-              <div className="result-card result-card--pause">
-                <h2 className="result-title">Paused</h2>
-                <p className="result-copy">
-                  {isPhone
-                    ? "The alarm clock and the guards are frozen. Tap Resume to carry on."
-                    : "The alarm clock and the guards are frozen. Press P or Esc to carry on."}
-                </p>
-                <div className="title-buttons">
-                  <button type="button" className="btn-big" onClick={() => engineRef.current?.setPaused(false)}>
-                    Resume
-                  </button>
-                  <button type="button" className="btn-ghost btn-ghost--lg" onClick={retryRun}>
-                    Restart
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* CHARGING / ON-CHAIN WAIT TOAST */}
-          {busyMessage && hud.phase !== "title" && (
-            <div className="stage-toast" role="status" aria-live="polite">
-              <span className="spinner-dot" />
-              <span>{busyMessage}</span>
-            </div>
-          )}
-
-          {/* BUSTED CARD */}
-          {showFail && (
-            <div className="stage-overlay">
-              <div className="result-card result-card--fail">
-                <h2 className="result-title">Busted!</h2>
-                <p className="result-copy">
-                  {hud.phase === "caught"
-                    ? "A guard got you. Next time, duck behind a crate or throw a donut."
-                    : hud.phase === "laser_hit"
-                      ? "You tripped a laser. Cross it while the beam is dark."
-                      : "The alarm went off. The shortcut door saves time."}
-                </p>
-                <dl className="result-stats">
-                  <div>
-                    <dt>Loot</dt>
-                    <dd>{lootText}</dd>
-                  </div>
-                  <div>
-                    <dt>Money spent</dt>
-                    <dd>{spentText}</dd>
-                  </div>
-                  <div>
-                    <dt>Room reached</dt>
-                    <dd>{roomReachedName}</dd>
-                  </div>
-                  <div>
-                    <dt>Score</dt>
-                    <dd>{hud.score}</dd>
-                  </div>
-                </dl>
-                <button type="button" className="btn-big" onClick={retryRun}>
-                  {isPhone ? "Retry" : "Retry (R)"}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ESCAPE OVERLAY */}
-          {showEscaped && (
-            <div className="stage-overlay">
-              <div className="result-card result-card--win">
-                <h2 className="result-title">Escaped with the case!</h2>
-                <p className="result-copy">You got away clean. Nice work, raccoon.</p>
-                <dl className="result-stats">
-                  <div>
-                    <dt>Loot</dt>
-                    <dd>{lootText}</dd>
-                  </div>
-                  <div>
-                    <dt>Money spent</dt>
-                    <dd>{spentText}</dd>
-                  </div>
-                  <div>
-                    <dt>Time left</dt>
-                    <dd>{formatAlarm(hud.alarmSecondsLeft)}</dd>
-                  </div>
-                  <div>
-                    <dt>Score</dt>
-                    <dd>{hud.score}</dd>
-                  </div>
-                  <div>
-                    <dt>Helper</dt>
-                    <dd>{agentState.revoked ? "Fired (revoked)" : "Active"}</dd>
-                  </div>
-                  <div>
-                    <dt>Helper's books</dt>
-                    <dd>
-                      Earned ${agentState.spentUsdc.toFixed(2)} · {hud.room2Blocked ? "$6.50 grab refused" : "nothing refused"}
-                    </dd>
-                  </div>
-                </dl>
-
-                {proofs.length > 0 && (
-                  <div className="win-proofs">
-                    {proofs.slice(0, 5).map((p, idx) => (
-                      <div key={`${p.tx}-${idx}`} className="win-proof-row">
-                        <span>{p.label}</span>
-                        {p.href ? (
-                          <a href={p.href} target="_blank" rel="noreferrer">
-                            View tx ↗
-                          </a>
-                        ) : (
-                          <span>Practice</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="title-buttons">
-                  <button type="button" className="btn-big" onClick={retryRun}>
-                    {isPhone ? "Play again" : "Play again (R)"}
-                  </button>
-                  <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>
-                    All receipts
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+      {/* PHONE PORTRAIT BUDGET BAR: always on screen during play without changing portrait deck */}
+      {isPhone && !isPhoneLandscape && hud.phase !== "title" && (
+        <div className="phone-portrait-budget">
+          <BudgetMeter meter={budgetMeter} compact />
         </div>
-      </main>
-
-      {/* BOTTOM HUD PANEL — desktop keeps full action bar + helper; phone gets compact helper + single action + touch controls */}
-      {isPhone ? (
-        <footer className="hud-bottom hud-bottom--phone">
-          <TouchControls
-            disabled={!playing || busy || phoneModalOpen}
-            donutsHeld={hud.donutsHeld}
-            room={hud.room}
-            nearInteractable={hud.nearInteractable}
-            door1Open={hud.door1Open}
-            hasCase={hud.hasCase}
-            doorLockedOut={agentState.revoked || hud.room2Blocked}
-            sprint={hud.sprint}
-            onMove={handleTouchMove}
-            onSprintChange={handleTouchSprint}
-            onToss={handleTouchToss}
-            onInteract={handleTouchInteract}
-          />
-
-          <div className="phone-info">
-            {hud.phase !== "title" && (
-              <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
-                {phonePrompt}
-              </div>
-            )}
-
-            {phoneAction && (
-              <div className="phone-current-action">
-                <ActionPill {...phoneAction} />
-              </div>
-            )}
-
-            <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
-              <div className="fixer-header">
-                <img src="/game/fixer.png" alt="" width={22} height={22} className="fixer-icon" />
-                <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
-                <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
-                  {runOver
-                    ? "Run over"
-                    : hud.fixer.action === "FAIR_OFFER"
-                      ? "Fair offer"
-                      : hud.fixer.action === "OVERCHARGE"
-                        ? "Overcharging"
-                        : hud.fixer.action === "FIRED"
-                          ? "Fired"
-                          : "Waiting"}
-                </span>
-                {hud.phase !== "title" && (
-                  <span className="phone-limit-tag">${agentState.remainingUsdc.toFixed(2)} left</span>
-                )}
-              </div>
-              <p className="fixer-reason">
-                {agentState.revoked
-                  ? "You fired me. I can't spend your money anymore."
-                  : runOver
-                    ? `Run over. I earned $${agentState.spentUsdc.toFixed(2)} this time. Tap Retry to go again.`
-                    : hud.fixer.reason.replace("pop your smoke bomb (G)", "tap Use smoke")}
-              </p>
-            </div>
-          </div>
-        </footer>
-      ) : (
-        <footer className="hud-bottom">
-          <div className="hud-moves">
-            <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
-              {hud.bannerText || hud.promptText}
-            </div>
-            <div className="act-list">
-              {moves.map((m) => (
-                <ActionPill key={m.id} {...m} />
-              ))}
-            </div>
-          </div>
-
-          <div className="hud-helper">
-            <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
-              <div className="fixer-header">
-                <img src="/game/fixer.png" alt="" width={28} height={28} className="fixer-icon" />
-                <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
-                <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
-                  {runOver
-                    ? "Run over"
-                    : hud.fixer.action === "FAIR_OFFER"
-                      ? "Fair offer"
-                      : hud.fixer.action === "OVERCHARGE"
-                        ? "Overcharging"
-                        : hud.fixer.action === "FIRED"
-                          ? "Fired"
-                          : "Waiting"}
-                </span>
-              </div>
-              <p className="fixer-reason">
-                {agentState.revoked
-                  ? "You fired me. I can't spend your money anymore."
-                  : runOver
-                    ? `Run over. I earned $${agentState.spentUsdc.toFixed(2)} this time. Press R to go again.`
-                    : hud.fixer.reason}
-              </p>
-              {offer && !runOver && <ActionPill {...offer} />}
-            </div>
-
-            <ActionPill {...firePill} />
-
-            {hud.phase !== "title" && (
-              <p className="quiet-line">
-                Test money only, paid by Kiriko, not you. ${agentState.capUsdc.toFixed(2)} limit registered
-                {mode === "practice" ? " (practice)" : " on Hedera"} · $
-                {agentState.remainingUsdc.toFixed(2)} left
-                {limitReceipt?.href ? (
-                  <>
-                    {" · "}
-                    <a href={limitReceipt.href} target="_blank" rel="noreferrer">
-                      view receipt
-                    </a>
-                  </>
-                ) : null}
-              </p>
-            )}
-            {latestReceipt && latestReceipt !== limitReceipt && (
-              <p className="quiet-line">
-                Last: {latestReceipt.label}
-                {latestReceipt.href ? (
-                  <>
-                    {" · "}
-                    <a href={latestReceipt.href} target="_blank" rel="noreferrer">
-                      view
-                    </a>
-                  </>
-                ) : null}
-              </p>
-            )}
-          </div>
-        </footer>
       )}
+
+      {/* MAIN PLAYFIELD + CONTROLS */}
+      <div className={isPhone ? "phone-workspace" : "desktop-workspace"}>
+        {stageElement}
+        {isPhone ? (
+          !isPhoneLandscape && (
+            <footer className="hud-bottom hud-bottom--phone">
+              <TouchControls
+                disabled={!playing || busy || phoneModalOpen}
+                donutsHeld={hud.donutsHeld}
+                room={hud.room}
+                nearInteractable={hud.nearInteractable}
+                door1Open={hud.door1Open}
+                hasCase={hud.hasCase}
+                doorLockedOut={agentState.revoked || hud.room2Blocked}
+                sprint={hud.sprint}
+                onMove={handleTouchMove}
+                onSprintChange={handleTouchSprint}
+                onToss={handleTouchToss}
+                onInteract={handleTouchInteract}
+              />
+
+              <div className="phone-info">
+                {hud.phase !== "title" && (
+                  <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
+                    {phonePrompt}
+                  </div>
+                )}
+
+                {phoneAction && (
+                  <div className="phone-current-action">
+                    <ActionPill {...phoneAction} />
+                  </div>
+                )}
+
+                <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
+                  <div className="fixer-header">
+                    <img src="/game/fixer.png" alt="" width={22} height={22} className="fixer-icon" />
+                    <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
+                    <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
+                      {runOver
+                        ? "Run over"
+                        : hud.fixer.action === "FAIR_OFFER"
+                          ? "Fair offer"
+                          : hud.fixer.action === "OVERCHARGE"
+                            ? "Overcharging"
+                            : hud.fixer.action === "FIRED"
+                              ? "Fired"
+                              : "Waiting"}
+                    </span>
+                    {hud.phase !== "title" && (
+                      <span className="phone-limit-tag">${budgetMeter.leftUsdc.toFixed(2)} left</span>
+                    )}
+                  </div>
+                  <p className="fixer-reason">
+                    {agentState.revoked
+                      ? "You fired me. I can't spend your money anymore."
+                      : runOver
+                        ? `Run over. I earned ${formatUsd(helperBooks.earnedUsd)} this time. Tap Retry to go again.`
+                        : hud.fixer.reason.replace("pop your smoke bomb (G)", "tap Use smoke")}
+                  </p>
+                </div>
+              </div>
+            </footer>
+          )
+        ) : (
+          <aside className="hud-bottom hud-sidebar" aria-label="Game controls and AI helper">
+            <div className="hud-moves">
+              <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
+                {hud.bannerText || hud.promptText}
+              </div>
+              <div className="act-list">
+                {moves.map((m) => (
+                  <ActionPill key={m.id} {...m} />
+                ))}
+              </div>
+            </div>
+
+            <div className="hud-helper">
+              <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
+                <div className="fixer-header">
+                  <img src="/game/fixer.png" alt="" width={26} height={26} className="fixer-icon" />
+                  <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
+                  <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
+                    {runOver
+                      ? "Run over"
+                      : hud.fixer.action === "FAIR_OFFER"
+                        ? "Fair offer"
+                        : hud.fixer.action === "OVERCHARGE"
+                          ? "Overcharging"
+                          : hud.fixer.action === "FIRED"
+                            ? "Fired"
+                            : "Waiting"}
+                  </span>
+                </div>
+                <p className="fixer-reason">
+                  {agentState.revoked
+                    ? "You fired me. I can't spend your money anymore."
+                    : runOver
+                      ? `Run over. I earned ${formatUsd(helperBooks.earnedUsd)} this time. Press R to go again.`
+                      : hud.fixer.reason}
+                </p>
+                {offer && !runOver && <ActionPill {...offer} />}
+              </div>
+
+              <ActionPill {...firePill} />
+
+              {hud.phase !== "title" && (
+                <p className="quiet-line">
+                  Test money only, paid by Kiriko, not you. ${agentState.capUsdc.toFixed(2)} limit registered
+                  {mode === "practice" ? " (practice)" : " on Hedera"}
+                  {limitReceipt?.href ? (
+                    <>
+                      {" · "}
+                      <a href={limitReceipt.href} target="_blank" rel="noreferrer">
+                        view receipt
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              )}
+              {latestReceipt && latestReceipt !== limitReceipt && (
+                <p className="quiet-line">
+                  Last: {latestReceipt.label}
+                  {latestReceipt.href ? (
+                    <>
+                      {" · "}
+                      <a href={latestReceipt.href} target="_blank" rel="noreferrer">
+                        view
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
 
       {isPhone && menuOpen && (
         <dialog
@@ -1251,6 +1425,8 @@ export function App() {
         ens={ens}
         quote={quote}
         proofs={proofs}
+        books={helperBooks}
+        room2Blocked={hud.room2Blocked}
       />
     </div>
   );

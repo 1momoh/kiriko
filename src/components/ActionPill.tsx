@@ -31,10 +31,13 @@ export function ActionPill({
   size = "md",
   pressed,
 }: ActionPillProps) {
+  const bodyText = disabled && disabledReason ? disabledReason : text;
+  const hasBody = Boolean(bodyText || (icon && !(disabled && disabledReason)));
+
   return (
     <button
       type="button"
-      className={`act-pill act-pill--${tone} act-pill--${size}`}
+      className={`act-pill act-pill--${tone} act-pill--${size} ${hasBody ? "" : "act-pill--compact"}`}
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
@@ -44,12 +47,14 @@ export function ActionPill({
       }}
     >
       <span className="act-verb">{verb}</span>
-      <span className="act-text">
-        {disabled && disabledReason ? disabledReason : text}
-        {icon && !(disabled && disabledReason) && (
-          <img src={icon} alt="" className="act-icon" width={22} height={22} />
-        )}
-      </span>
+      {hasBody && (
+        <span className="act-text">
+          {bodyText}
+          {icon && !(disabled && disabledReason) && (
+            <img src={icon} alt="" className="act-icon" width={22} height={22} />
+          )}
+        </span>
+      )}
       {keyHint && <kbd className="act-key">{keyHint}</kbd>}
     </button>
   );

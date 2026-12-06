@@ -46,7 +46,7 @@ ETHGlobal allows up to **3 partner prize selections**. If one partner offers mul
 | --- | --- | --- |
 | 1 | **Hedera** | An agent that earns more than it costs: the helper earns fees under a $5 cap on spend-gate `0.0.11720604`, its overcharge is refused on-chain, FIRE revokes it, and HCS `0.0.11720140` keeps its public books. **Most Profitable** is not claimed. |
 | 2 | **ENS** | `kirikoscout.eth` is the helper's name, its payout address and token (`addr`, `kiriko.payout`, read live before every charge), and its link to its Hedera history (`kiriko.hedera`). |
-| 3 | **Uniswap** | Live Uniswap v3 on Sepolia (QuoterV2 + SwapRouter02) swaps USDC to ETH before every paid action. Feedback in [`FEEDBACK.md`](../FEEDBACK.md); the form at https://developers.uniswap.org/hackathon-feedback is sent by me. |
+| 3 | **Uniswap** | Live Uniswap v3 on Sepolia (QuoterV2 + SwapRouter02) swaps USDC to ETH before every paid action. Feedback in [`FEEDBACK.md`](../FEEDBACK.md); form at https://developers.uniswap.org/hackathon-feedback: pending, I'll submit it myself before the deadline. |
 
 ## Judging Criteria (how Kiriko answers them)
 

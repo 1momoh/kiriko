@@ -2,7 +2,7 @@
 
 Form: https://developers.uniswap.org/hackathon-feedback
 
-Status: notes drafted here; the official form is **not submitted yet**.
+Status: pending, I'll submit it myself before the deadline.
 
 ## What I used on Ethereum Sepolia
 

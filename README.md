@@ -47,7 +47,7 @@ To verify the repository and live testnet contracts:
 
 ```bash
 npm run verify   # expected last line: 12/12 passed (offline, the 5 network checks show SKIP: "7/12 passed (5 network skipped)")
-npm test         # expected: pass 16, fail 0 (spend-gate contract, helper prices, charge input checks, music and effects prefs)
+npm test         # expected: pass 21, fail 0 (spend-gate contract, helper prices, budget/books math, charge input checks, music and effects prefs)
 npm run build    # expected: "✓ built"
 ```
 
@@ -138,7 +138,7 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 - **Real vs simulated:**
   - **Real:** Hedera `KirikoSpendGate` (`0.0.11720604`), Hedera HCS topic (`0.0.11720140`), Sepolia ENSv2 resolver (`0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C`), Sepolia Uniswap v3 `QuoterV2` + `SwapRouter02`, and ETH payouts to `kirikoscout.eth`.
   - **Simulated / local:** The AI fixer policy (`src/game/fixerAi.ts`) is a deterministic local rule engine (no external LLM latency during 60fps gameplay), and **Practice mode** simulates spend-gate responses locally if the backend is offline.
-- **Honest limits:** Testnet only (Sepolia + Hedera Testnet). A live paid door takes about 45–60 seconds while Hedera, Uniswap, the payout and HCS confirm; a refusal or FIRE takes about 10 seconds. The game freezes the alarm clock and guards while it waits. The spend-gate contract is unit-tested in an in-memory EVM (`tests/spendGate.test.mjs`: allow, block overspend, refuse after revoke, operator only) and was also checked by the live runs above. The game is hosted on Render's free plan (one service serves the game and the payment backend; the operator key lives only in that service's environment and never reaches the browser). Free hosting can sleep, so the first load may take up to a minute. A payment that fails after the limit is charged is finished on the next try and is never charged twice. The demo video is not recorded yet. Helper Town (the earlier 3D prototype) is archived under `archive/helper-town/`.
+- **Honest limits:** Testnet only (Sepolia + Hedera Testnet). A live paid door takes about 45–60 seconds while Hedera, Uniswap, the payout and HCS confirm; a refusal or FIRE takes about 10 seconds. The game freezes the alarm clock and guards while it waits. The spend-gate contract is unit-tested in an in-memory EVM (`tests/spendGate.test.mjs`: allow, block overspend, refuse after revoke, operator only) and was also checked by the live runs above. The game is hosted on Render's free plan (one service serves the game and the payment backend; the operator key lives only in that service's environment and never reaches the browser). Free hosting can sleep, so the first load may take up to a minute. A payment that fails after the limit is charged is finished on the next try and is never charged twice. Pending payments live in memory, so a server restart can drop a payment that's still in flight. The demo video is not recorded yet. Helper Town (the earlier 3D prototype) is archived under `archive/helper-town/`.
 
 ---
 

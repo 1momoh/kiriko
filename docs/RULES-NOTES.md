@@ -31,11 +31,11 @@ Reference notes for Kiriko's submission to **ETHGlobal Agentic Markets**.
 - **Pacing:** Real time — no speed-up
 - **Audio:** Builder's own voice narrating directly — no text-to-speech (TTS)
 
-## AI Disclosure Rules
+## Tool Disclosure Rules
 
-- ETHGlobal requires honest disclosure of AI assistance.
-- Per-file AI usage notes, specs, and condensed prompts live in [`docs/ai/`](ai/README.md), with a plain summary in [`README.md`](../README.md).
-- Commit messages omit AI tool names and `Co-authored-by` trailers.
+- ETHGlobal requires honest disclosure of use of coding and generation tools.
+- Per-file tool usage notes, specs, and condensed prompts live in [`docs/ai/`](ai/README.md), with a plain summary in [`README.md`](../README.md).
+- Commit messages omit tool names and `Co-authored-by` trailers.
 - Do not create `AGENTS.md` or `CLAUDE.md`; judge instructions live in [`JUDGES.md`](../JUDGES.md).
 
 ## Partner Prize Selections (Max 3 Partners)
@@ -46,13 +46,13 @@ ETHGlobal allows up to **3 partner prize selections**. If one partner offers mul
 | --- | --- | --- |
 | 1 | **Hedera** | An agent that earns more than it costs: the helper earns fees under a $5 cap on spend-gate `0.0.11720604`, its overcharge is refused on-chain, FIRE revokes it, and HCS `0.0.11720140` keeps its public books. **Most Profitable** is not claimed. |
 | 2 | **ENS** | `kirikoscout.eth` is the helper's name, its payout address and token (`addr`, `kiriko.payout`, read live before every charge), and its link to its Hedera history (`kiriko.hedera`). |
-| 3 | **Uniswap** | Live Uniswap v3 on Sepolia (QuoterV2 + SwapRouter02) swaps USDC to ETH before every paid action. Feedback in [`FEEDBACK.md`](../FEEDBACK.md); form at https://developers.uniswap.org/hackathon-feedback submitted on 6 Dec 2026 (confirmation: "Thanks for sharing your feedback"). |
+| 3 | **Uniswap** | Live Uniswap v3 on Sepolia (QuoterV2 + SwapRouter02) swaps USDC to ETH before every paid action. I submitted the Uniswap hackathon feedback form on 6 Dec 2026 and received the confirmation “Thanks for sharing your feedback.” [Feedback notes](../FEEDBACK.md) |
 
 ## Judging Criteria (how Kiriko answers them)
 
 1. **Technicality**: live Hedera spend-gate + HCS, live ENS lookup, live Uniswap swap and payout, all from one game action. Two full live runs are recorded in [`docs/live/live-test-2026-12-04.md`](live/live-test-2026-12-04.md).
-2. **Originality**: a paid AI helper as a game character whose greed is refused on-chain mid-heist.
-3. **Practicality**: the pattern (the agent asks, the contract decides, the owner can fire) fits any AI agent that spends money. Real example: the Freysa agent lost $47,000 to one message in Nov 2024.
+2. **Originality**: a paid helper as a game character whose greed is refused on-chain mid-heist.
+3. **Practicality**: the pattern (the agent asks, the contract decides, the owner can fire) fits any agent that spends money. Real example: the Freysa agent lost $47,000 to one message in Nov 2024.
 4. **UX**: grandma-level words, a goal line, sentence-style action pills, no wallet, Practice mode.
 5. **Wow**: a red flashlight cone, a refused $6.50 grab on Hedera, and a FIRE button that revokes on-chain.
 

@@ -2,7 +2,7 @@
 
 Form: https://developers.uniswap.org/hackathon-feedback
 
-Status: submitted on 6 Dec 2026 (confirmation: "Thanks for sharing your feedback").
+I submitted the Uniswap hackathon feedback form on 6 Dec 2026 and received the confirmation “Thanks for sharing your feedback.”
 
 ## What I used on Ethereum Sepolia
 

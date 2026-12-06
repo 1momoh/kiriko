@@ -2,6 +2,8 @@
 
 **▶ Play it now: https://kiriko.onrender.com** (live testnet, no wallet; the first load after a quiet spell can take up to a minute)
 
+Kiriko shows a helper agent that can earn money but can never spend past a $5 limit you set, with every spend and refusal on Hedera, a findable ENS name, and Uniswap swaps.
+
 **Product name:** Kiriko  
 **What it is:** A 2D stealth arcade game starring a clumsy raccoon in an oversized trench coat and mask. Duck behind cover, toss donuts to distract guards, buy a smoke bomb or unlock shortcuts from an AI helper under a live on-chain spending limit — and hit **FIRE** if it tries to overcharge you.
 
@@ -42,9 +44,9 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
 - **E / Space** — Pay & open shortcut door or take stairs
 - **Shift** — Sprint (small bar bottom-left drains, then refills)
 - **Mouse click** — Throw a donut where you click (**F** throws ahead of you). It distracts a patrolling or chasing guard
-- **B** — Buy a smoke bomb from the AI helper (`$1.20`, real on-chain charge)
+- **B** — Buy a smoke bomb from the helper (`$1.20`, real on-chain charge)
 - **G** — Use smoke bomb (breaks chases and blocks guard vision cones)
-- **X** (or Alarm Red **FIRE** button) — Fire the AI helper (on-chain `revoke`)
+- **X** (or Alarm Red **FIRE** button) — Fire the helper (on-chain `revoke`)
 - **R** — Retry (also the big Retry button on the Busted card)
 - **P / Esc** — Pause and resume (freezes the alarm, guards and chase timer) · **M** — Music on / off (sound effects have their own Effects pill)
 
@@ -55,7 +57,7 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
    - **Smoke bomb:** Press **B** (or click **Buy smoke**) to buy a smoke bomb through the live ENS + Uniswap + Hedera spend-gate path; press **G** (`"Use smoke"`) to pop a smoke cloud that breaks chases and blocks vision cones.
    - **Shortcut door:** Approach the **SHORTCUT** door and press **E** (or click **Pay $1.50 & open shortcut**). The backend reads `kirikoscout.eth` live on Sepolia ENS, approves `$1.50` on Hedera Spend-Gate `0.0.11720604`, swaps `USDC -> ETH` on Sepolia Uniswap v3 *before* opening the door, pays the ENS address, stamps HCS `0.0.11720140`, and opens the door with a clickable receipt link.
 2. **Room 2 (Laser room):**
-   - The shared alarm timer keeps running. The AI helper sees the laser grid and demands an overcharge (`$6.50`, exceeding your remaining limit).
+   - The shared alarm timer keeps running. The helper sees the laser grid and demands an overcharge (`$6.50`, exceeding your remaining limit).
    - Trying the bypass triggers Hedera Spend-Gate `OverspendBlocked` + an HCS refusal stamp. No Uniswap swap occurs. The HUD says **"Charge blocked: over your limit. Fire the helper and grab the case yourself."**
    - Hit **FIRE** (`X` or the Alarm Red button) -> Hedera Spend-Gate `revoke()` turns off the helper's spend access on-chain + stamps HCS.
    - Weave through the alternating laser gaps, grab the **Case**, and reach the **EXIT** before the alarm runs out.
@@ -63,6 +65,8 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
 ---
 
 ## 3. Verify live testnet receipts (2 minutes)
+
+Players pay `kirikoscout.eth` for shortcuts, smoke bombs, and chase escapes. The helper earns its fees from player purchases. For the demo, I fund a testnet wallet that pays on behalf of judges. In real play, each player would pay from their own wallet. HCS topic `0.0.11720140` records each fee as both helper revenue and a player cost. [View the topic on HashScan](https://hashscan.io/testnet/topic/0.0.11720140).
 
 All transactions below are public testnet proofs (also saved in `docs/live/game-sessions.json` and `docs/live/job-120.json`):
 
@@ -84,13 +88,13 @@ All transactions below are public testnet proofs (also saved in `docs/live/game-
 
 Preserved 120 USDC baseline job receipts remain intact in `docs/live/job-120.json` and `docs/live/ens-records.json`.
 
-**Uniswap hackathon feedback:** Submitted on 6 Dec 2026 via https://developers.uniswap.org/hackathon-feedback (confirmation: `"Thanks for sharing your feedback"`). Notes are recorded in [`FEEDBACK.md`](FEEDBACK.md).
+I submitted the Uniswap hackathon feedback form on 6 Dec 2026 and received the confirmation “Thanks for sharing your feedback.” [Feedback notes](FEEDBACK.md)
 
 ---
 
 ## 4. Agent identity
 
-Hedera **HCS-14** (Universal Agent ID) gives an AI agent one portable, verifiable on-chain identifier (UAID) that links its account, profile, and public history across chains and registries.
+Hedera **HCS-14** (Universal Agent ID) gives an agent one portable, verifiable on-chain identifier (UAID) that links its account, profile, and public history across chains and registries.
 
 - **Helper UAID (HCS-14):** `uaid:aid:71MYM4NB2xwyVoTtp7pkJYHiVQ58TzhWNcDp1kv6caYZgJ7h18xueLLbAjyFZ5whjG;uid=0.0.11720140@0.0.11720138;registry=hol;proto=hcs-10;nativeId=hedera:testnet:0.0.11720138;domain=kirikoscout.eth`
 - **HCS-11 profile topic (Hedera Testnet):** https://hashscan.io/testnet/topic/0.0.11764058

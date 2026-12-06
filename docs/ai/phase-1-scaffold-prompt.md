@@ -1,6 +1,6 @@
 # Phase 1 Scaffold Prompt (Summary)
 
-Scope: Phase 1 scaffold only in `/Users/a87/Projects/kiriko`. Do not run `git commit`, `git push`, or `gh`. Do not create `AGENTS.md`, do not write secrets or a real `.env`, and do not add `Co-authored-by` or AI attribution in commit-message files.
+Scope: Phase 1 scaffold only in `the repository root`. Do not run `git commit`, `git push`, or `gh`. Do not create `AGENTS.md`, do not write secrets or a real `.env`, and do not add `Co-authored-by` or AI attribution in commit-message files.
 
 Deliverables:
 1. `.gitignore` covering env files, `node_modules`, `dist`, `build`, `.DS_Store`, `coverage`, `*.pem`, and `secrets`.

@@ -1,6 +1,8 @@
 # Kiriko
 
-### ▶ Play it now: **https://kiriko.onrender.com**  [![CI](https://github.com/1momoh/kiriko/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/1momoh/kiriko/actions)
+### ▶ Play it now: **https://kiriko.onrender.com**
+
+[![CI](https://github.com/1momoh/kiriko/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/1momoh/kiriko/actions)
 
 Kiriko shows a helper agent that can earn money but can never spend past a $5 limit you set, with every spend and refusal on Hedera, a findable ENS name, and Uniswap swaps.
 

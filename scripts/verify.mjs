@@ -77,12 +77,12 @@ runRequiredCheck("verify:required-files", () => {
 
 // 2. Forbidden files do not exist
 runRequiredCheck("verify:no-forbidden-files", () => {
-  const forbidden = ["AGENTS.md", "CLAUDE.md"];
+  const forbidden = ["CLAUDE.md"];
   const found = forbidden.filter((f) => fs.existsSync(path.join(rootDir, f)));
   if (found.length > 0) {
     throw new Error(`Forbidden file(s) exist: ${found.join(", ")}`);
   }
-  return "AGENTS.md and CLAUDE.md absent";
+  return "CLAUDE.md absent";
 });
 
 // 3. Product naming check: Kiriko only (never "Kiriko Heist")

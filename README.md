@@ -16,6 +16,8 @@ No wallet, no account, and no private keys in the browser.
 
 ![Kiriko title card](docs/screenshots/kiriko-title.png)
 
+![Kiriko on a phone: the playfield fills the width, a one-row top bar, a move pad, and Sprint, Toss and Open buttons](docs/screenshots/kiriko-mobile.png)
+
 ![A guard spots the raccoon: the flashlight cone turns red, the goal is top left, the sprint bar is bottom left](docs/screenshots/kiriko-gameplay-chase.png)
 
 | Busted card | Win card | Paused card |

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionPill } from "./components/ActionPill";
 import { JudgeDrawer } from "./components/JudgeDrawer";
+import { TouchControls } from "./components/TouchControls";
 import {
   fetchBackendStatus,
   fetchLiveQuote,
@@ -63,6 +64,30 @@ const INITIAL_HUD: HudSnapshot = {
   sprinting: false,
 };
 
+const PHONE_MEDIA_QUERY = "(max-width: 768px), (pointer: coarse)";
+
+function useIsPhone(): boolean {
+  const [isPhone, setIsPhone] = useState(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia(PHONE_MEDIA_QUERY).matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(PHONE_MEDIA_QUERY);
+    const update = () => setIsPhone(mq.matches);
+    update();
+    if (mq.addEventListener) {
+      mq.addEventListener("change", update);
+      return () => mq.removeEventListener("change", update);
+    }
+    mq.addListener(update);
+    return () => mq.removeListener(update);
+  }, []);
+
+  return isPhone;
+}
+
 function formatAlarm(seconds: number): string {
   const clamped = Math.max(0, Math.ceil(seconds));
   const mins = Math.floor(clamped / 60);
@@ -94,6 +119,10 @@ export function App() {
   const [proofs, setProofs] = useState<ProofItem[]>([]);
   const [latestReceipt, setLatestReceipt] = useState<ProofItem | null>(null);
   const [judgeOpen, setJudgeOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isPhone = useIsPhone();
+  const menuRef = useRef<HTMLDialogElement>(null);
+  const phoneModalOpen = isPhone && (menuOpen || judgeOpen);
   const [musicOn, setMusicOn] = useState(() => {
     const on = readInitialMusicOn();
     heistMusic.enabled = on;
@@ -447,6 +476,42 @@ export function App() {
 
   useEffect(() => () => heistMusic.stop(), []);
 
+  useEffect(() => {
+    if (!isPhone) setMenuOpen(false);
+  }, [isPhone]);
+
+  useEffect(() => {
+    if (isPhone && menuOpen) menuRef.current?.showModal();
+  }, [isPhone, menuOpen]);
+
+  useEffect(() => {
+    if (!phoneModalOpen) return;
+    const engine = engineRef.current;
+    engine?.setMenuActive(true);
+    return () => engine?.setMenuActive(false);
+  }, [phoneModalOpen]);
+
+  const closePhoneMenu = () => {
+    menuRef.current?.close();
+    setMenuOpen(false);
+  };
+
+  const handleTouchMove = useCallback((x: number, y: number) => {
+    engineRef.current?.setVirtualMove(x, y);
+  }, []);
+
+  const handleTouchSprint = useCallback((active: boolean) => {
+    engineRef.current?.setVirtualSprint(active);
+  }, []);
+
+  const handleTouchToss = useCallback(() => {
+    engineRef.current?.tossDonut();
+  }, []);
+
+  const handleTouchInteract = useCallback(() => {
+    engineRef.current?.triggerPrimaryInteract();
+  }, []);
+
   const startGame = async (preferPractice = false) => {
     setStartingSession(true);
     setProofs([]);
@@ -629,69 +694,150 @@ export function App() {
     moves.unshift({ ...m, tone: "main" });
   }
 
+  const firePill: Pill = {
+    id: "fire",
+    tone: "danger",
+    verb: "Fire",
+    text: "the helper and cancel its spending",
+    keyHint: "X",
+    label: agentState.revoked ? "Helper fired." : "Fire this helper.",
+    disabled: agentState.revoked || hud.phase !== "playing" || Boolean(busyMessage),
+    disabledReason: agentState.revoked ? "Helper fired. Its spending is off." : undefined,
+    onClick: () => void handleFireFixer(),
+  };
+
+  let phoneAction: Pill | null = null;
+  if (playing && !busy) {
+    if (!stepPill.disabled) {
+      phoneAction = { ...stepPill, tone: "main", keyHint: undefined };
+    } else if (hud.room === 1 && hud.guardMode === "chase") {
+      if (hud.smokeBombsHeld > 0 && !smokePill.disabled) {
+        phoneAction = { ...smokePill, tone: "main", keyHint: undefined };
+      } else if (offer && !offer.disabled) {
+        phoneAction = { ...offer, tone: "main", keyHint: undefined };
+      }
+    } else if (hud.room === 2 && hud.room2Blocked && !firePill.disabled) {
+      phoneAction = { ...firePill, keyHint: undefined };
+    } else if (hud.room === 1 && hud.smokeBombsHeld > 0 && !smokePill.disabled) {
+      phoneAction = { ...smokePill, tone: "main", keyHint: undefined };
+    } else if (!smokePill.disabled && hud.room === 1 && near !== "door") {
+      phoneAction = { ...smokePill, tone: "main", keyHint: undefined };
+    } else if (offer && !offer.disabled) {
+      phoneAction = { ...offer, tone: "main", keyHint: undefined };
+    } else if (!smokePill.disabled) {
+      phoneAction = { ...smokePill, tone: "main", keyHint: undefined };
+    } else if (!firePill.disabled) {
+      phoneAction = { ...firePill, keyHint: undefined };
+    }
+  }
+
+  const phonePrompt = (hud.bannerText || hud.promptText)
+    .replace("Press E to enter the laser room.", "Tap Enter door to enter the laser room.")
+    .replace("Press G to use smoke.", "Tap Use smoke when you need it.");
+
   const isLowTime = hud.phase === "playing" && hud.alarmSecondsLeft <= 10;
   const isChased = hud.phase === "playing" && hud.room === 1 && hud.guardMode === "chase";
   const showFail = hud.phase === "caught" || hud.phase === "laser_hit" || hud.phase === "timeout";
   const showEscaped = hud.phase === "escaped";
+  const runOver = showFail || showEscaped;
 
   return (
-    <div className="arcade-shell">
+    <div className={`arcade-shell ${isPhone ? "arcade-shell--phone" : ""}`}>
       {/* TOP HUD PANEL — solid Ink, off the playfield */}
-      <header className="hud-top">
-        <div className="hud-brand">
-          <img src="/logo.svg" alt="" className="hud-logo" width={28} height={28} />
-          <span className="hud-title">Kiriko</span>
-          <span className={`mode-pill mode-pill--${mode}`}>
-            {mode === "live" ? "Live testnet" : "Practice mode"}
-          </span>
-        </div>
+      {isPhone ? (
+        <header className="hud-top hud-top--phone">
+          <div className="hud-phone-status">
+            <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
+              {hud.hasCase && (
+                <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={18} height={18} />
+              )}
+              <span>{isChased ? formatAlarm(hud.alarmSecondsLeft) : `Alarm ${formatAlarm(hud.alarmSecondsLeft)}`}</span>
+            </div>
 
-        <div className="hud-status-group">
-          <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
-            {hud.hasCase && (
-              <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={24} height={24} />
+            {isChased && (
+              <div className="hud-chase-pill" role="alert">
+                Hide {hud.chaseSecondsLeft.toFixed(1)}s
+              </div>
             )}
-            <span>Alarm in {formatAlarm(hud.alarmSecondsLeft)}</span>
           </div>
 
-          {isChased && (
-            <div className="hud-chase-pill" role="alert">
-              Chase {hud.chaseSecondsLeft.toFixed(1)}s — Hide!
+          <div className="hud-phone-controls">
+            <button
+              type="button"
+              className={`phone-top-btn ${hud.paused ? "phone-top-btn--active" : ""}`}
+              disabled={hud.phase !== "playing"}
+              aria-pressed={hud.paused}
+              onClick={() => engineRef.current?.togglePause()}
+            >
+              {hud.paused ? "Resume" : "Pause"}
+            </button>
+            <button
+              type="button"
+              className={`phone-top-btn ${menuOpen ? "phone-top-btn--active" : ""}`}
+              aria-expanded={menuOpen}
+              aria-haspopup="dialog"
+              onClick={() => setMenuOpen((prev) => !prev)}
+            >
+              Menu
+            </button>
+          </div>
+        </header>
+      ) : (
+        <header className="hud-top">
+          <div className="hud-brand">
+            <img src="/logo.svg" alt="" className="hud-logo" width={28} height={28} />
+            <span className="hud-title">Kiriko</span>
+            <span className={`mode-pill mode-pill--${mode}`}>
+              {mode === "live" ? "Live testnet" : "Practice mode"}
+            </span>
+          </div>
+
+          <div className="hud-status-group">
+            <div className={`hud-timer ${isLowTime ? "hud-timer--urgent" : ""}`} aria-live="polite">
+              {hud.hasCase && (
+                <img src="/game/case.png" alt="Case secured" className="hud-case-icon" width={24} height={24} />
+              )}
+              <span>Alarm in {formatAlarm(hud.alarmSecondsLeft)}</span>
             </div>
-          )}
 
-        </div>
+            {isChased && (
+              <div className="hud-chase-pill" role="alert">
+                Chase {hud.chaseSecondsLeft.toFixed(1)}s — Hide!
+              </div>
+            )}
+          </div>
 
-        <div className="hud-actions">
-          <ActionPill
-            size="sm"
-            verb={hud.paused ? "Resume" : "Pause"}
-            text="game"
-            keyHint="P"
-            disabled={hud.phase !== "playing"}
-            pressed={hud.paused}
-            onClick={() => engineRef.current?.togglePause()}
-          />
-          <ActionPill
-            size="sm"
-            verb="Music"
-            text={musicOn ? "on" : "off"}
-            keyHint="M"
-            pressed={musicOn}
-            label={musicOn ? "Music on" : "Music off"}
-            onClick={() => setMusicPref(!musicOn)}
-          />
-          <ActionPill
-            size="sm"
-            verb="Effects"
-            text={sfxOn ? "on" : "off"}
-            pressed={sfxOn}
-            label={sfxOn ? "Sound effects on" : "Sound effects off"}
-            onClick={() => setSfxPref(!sfxOn)}
-          />
-          <ActionPill size="sm" verb="For judges" text="receipts" onClick={() => setJudgeOpen(true)} />
-        </div>
-      </header>
+          <div className="hud-actions">
+            <ActionPill
+              size="sm"
+              verb={hud.paused ? "Resume" : "Pause"}
+              text="game"
+              keyHint="P"
+              disabled={hud.phase !== "playing"}
+              pressed={hud.paused}
+              onClick={() => engineRef.current?.togglePause()}
+            />
+            <ActionPill
+              size="sm"
+              verb="Music"
+              text={musicOn ? "on" : "off"}
+              keyHint="M"
+              pressed={musicOn}
+              label={musicOn ? "Music on" : "Music off"}
+              onClick={() => setMusicPref(!musicOn)}
+            />
+            <ActionPill
+              size="sm"
+              verb="Effects"
+              text={sfxOn ? "on" : "off"}
+              pressed={sfxOn}
+              label={sfxOn ? "Sound effects on" : "Sound effects off"}
+              onClick={() => setSfxPref(!sfxOn)}
+            />
+            <ActionPill size="sm" verb="For judges" text="receipts" onClick={() => setJudgeOpen(true)} />
+          </div>
+        </header>
+      )}
 
       {/* PLAYFIELD STAGE */}
       <main className="stage-wrap">
@@ -756,14 +902,20 @@ export function App() {
                 </div>
 
                 <div className="controls-legend">
-                  <span>WASD / Arrows: Move</span>
-                  <span>Shift: Sprint</span>
-                  <span>Click or F: Throw donut</span>
-                  <span>E: Door / Stairs</span>
-                  <span>G: Use smoke</span>
-                  <span>B: Buy smoke</span>
-                  <span>X: Fire helper</span>
-                  <span>P / Esc: Pause</span>
+                  {isPhone ? (
+                    <span>Left thumb: Move · Right thumb: Sprint, Toss, Open</span>
+                  ) : (
+                    <>
+                      <span>WASD / Arrows: Move</span>
+                      <span>Shift: Sprint</span>
+                      <span>Click or F: Throw donut</span>
+                      <span>E: Door / Stairs</span>
+                      <span>G: Use smoke</span>
+                      <span>B: Buy smoke</span>
+                      <span>X: Fire helper</span>
+                      <span>P / Esc: Pause</span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -774,7 +926,11 @@ export function App() {
             <div className="stage-overlay">
               <div className="result-card result-card--pause">
                 <h2 className="result-title">Paused</h2>
-                <p className="result-copy">The alarm clock and the guards are frozen. Press P or Esc to carry on.</p>
+                <p className="result-copy">
+                  {isPhone
+                    ? "The alarm clock and the guards are frozen. Tap Resume to carry on."
+                    : "The alarm clock and the guards are frozen. Press P or Esc to carry on."}
+                </p>
                 <div className="title-buttons">
                   <button type="button" className="btn-big" onClick={() => engineRef.current?.setPaused(false)}>
                     Resume
@@ -826,7 +982,7 @@ export function App() {
                   </div>
                 </dl>
                 <button type="button" className="btn-big" onClick={retryRun}>
-                  Retry (R)
+                  {isPhone ? "Retry" : "Retry (R)"}
                 </button>
               </div>
             </div>
@@ -886,7 +1042,7 @@ export function App() {
 
                 <div className="title-buttons">
                   <button type="button" className="btn-big" onClick={retryRun}>
-                    Play again (R)
+                    {isPhone ? "Play again" : "Play again (R)"}
                   </button>
                   <button type="button" className="btn-ghost" onClick={() => setJudgeOpen(true)}>
                     All receipts
@@ -898,90 +1054,192 @@ export function App() {
         </div>
       </main>
 
-      {/* BOTTOM HUD PANEL — solid Ink, 18px+ plain words, fixed FIRE control */}
-      <footer className="hud-bottom">
-        <div className="hud-moves">
-          <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
-            {hud.bannerText || hud.promptText}
-          </div>
-          <div className="act-list">
-            {moves.map((m) => (
-              <ActionPill key={m.id} {...m} />
-            ))}
-          </div>
-        </div>
-
-        <div className="hud-helper">
-          {(() => {
-            const runOver = hud.phase === "escaped" || hud.phase === "caught" || hud.phase === "laser_hit" || hud.phase === "timeout";
-            return (
-          <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
-            <div className="fixer-header">
-              <img src="/game/fixer.png" alt="" width={28} height={28} className="fixer-icon" />
-              <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
-              <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
-                {runOver ? "Run over" : hud.fixer.action === "FAIR_OFFER"
-                  ? "Fair offer"
-                  : hud.fixer.action === "OVERCHARGE"
-                    ? "Overcharging"
-                    : hud.fixer.action === "FIRED"
-                      ? "Fired"
-                      : "Waiting"}
-              </span>
-            </div>
-            <p className="fixer-reason">
-              {agentState.revoked
-                ? "You fired me. I can't spend your money anymore."
-                : runOver
-                  ? `Run over. I earned $${agentState.spentUsdc.toFixed(2)} this time. Press R to go again.`
-                  : hud.fixer.reason}
-            </p>
-            {offer && !runOver && <ActionPill {...offer} />}
-          </div>
-            );
-          })()}
-
-          <ActionPill
-            tone="danger"
-            verb="Fire"
-            text="the helper and cancel its spending"
-            keyHint="X"
-            label={agentState.revoked ? "Helper fired." : "Fire this helper."}
-            disabled={agentState.revoked || hud.phase !== "playing" || Boolean(busyMessage)}
-            disabledReason={agentState.revoked ? "Helper fired. Its spending is off." : undefined}
-            onClick={() => void handleFireFixer()}
+      {/* BOTTOM HUD PANEL — desktop keeps full action bar + helper; phone gets compact helper + single action + touch controls */}
+      {isPhone ? (
+        <footer className="hud-bottom hud-bottom--phone">
+          <TouchControls
+            disabled={!playing || busy || phoneModalOpen}
+            donutsHeld={hud.donutsHeld}
+            room={hud.room}
+            nearInteractable={hud.nearInteractable}
+            door1Open={hud.door1Open}
+            hasCase={hud.hasCase}
+            doorLockedOut={agentState.revoked || hud.room2Blocked}
+            sprint={hud.sprint}
+            onMove={handleTouchMove}
+            onSprintChange={handleTouchSprint}
+            onToss={handleTouchToss}
+            onInteract={handleTouchInteract}
           />
 
-          {hud.phase !== "title" && (
-          <p className="quiet-line">
-            Test money only, paid by Kiriko, not you. ${agentState.capUsdc.toFixed(2)} limit registered
-            {mode === "practice" ? " (practice)" : " on Hedera"} · $
-            {agentState.remainingUsdc.toFixed(2)} left
-            {limitReceipt?.href ? (
-              <>
-                {" · "}
-                <a href={limitReceipt.href} target="_blank" rel="noreferrer">
-                  view receipt
-                </a>
-              </>
-            ) : null}
-          </p>
-          )}
-          {latestReceipt && latestReceipt !== limitReceipt && (
-            <p className="quiet-line">
-              Last: {latestReceipt.label}
-              {latestReceipt.href ? (
-                <>
-                  {" · "}
-                  <a href={latestReceipt.href} target="_blank" rel="noreferrer">
-                    view
-                  </a>
-                </>
-              ) : null}
-            </p>
-          )}
-        </div>
-      </footer>
+          <div className="phone-info">
+            {hud.phase !== "title" && (
+              <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
+                {phonePrompt}
+              </div>
+            )}
+
+            {phoneAction && (
+              <div className="phone-current-action">
+                <ActionPill {...phoneAction} />
+              </div>
+            )}
+
+            <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
+              <div className="fixer-header">
+                <img src="/game/fixer.png" alt="" width={22} height={22} className="fixer-icon" />
+                <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
+                <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
+                  {runOver
+                    ? "Run over"
+                    : hud.fixer.action === "FAIR_OFFER"
+                      ? "Fair offer"
+                      : hud.fixer.action === "OVERCHARGE"
+                        ? "Overcharging"
+                        : hud.fixer.action === "FIRED"
+                          ? "Fired"
+                          : "Waiting"}
+                </span>
+                {hud.phase !== "title" && (
+                  <span className="phone-limit-tag">${agentState.remainingUsdc.toFixed(2)} left</span>
+                )}
+              </div>
+              <p className="fixer-reason">
+                {agentState.revoked
+                  ? "You fired me. I can't spend your money anymore."
+                  : runOver
+                    ? `Run over. I earned $${agentState.spentUsdc.toFixed(2)} this time. Tap Retry to go again.`
+                    : hud.fixer.reason.replace("pop your smoke bomb (G)", "tap Use smoke")}
+              </p>
+            </div>
+          </div>
+        </footer>
+      ) : (
+        <footer className="hud-bottom">
+          <div className="hud-moves">
+            <div className={`hud-prompt hud-prompt--${hud.bannerTone}`} aria-live="polite">
+              {hud.bannerText || hud.promptText}
+            </div>
+            <div className="act-list">
+              {moves.map((m) => (
+                <ActionPill key={m.id} {...m} />
+              ))}
+            </div>
+          </div>
+
+          <div className="hud-helper">
+            <div className={`fixer-bubble ${agentState.revoked ? "fixer-bubble--fired" : ""}`}>
+              <div className="fixer-header">
+                <img src="/game/fixer.png" alt="" width={28} height={28} className="fixer-icon" />
+                <strong>{ens?.ensName || "kirikoscout.eth"}</strong>
+                <span className={`fixer-state fixer-state--${runOver ? "waiting" : hud.fixer.action.toLowerCase()}`}>
+                  {runOver
+                    ? "Run over"
+                    : hud.fixer.action === "FAIR_OFFER"
+                      ? "Fair offer"
+                      : hud.fixer.action === "OVERCHARGE"
+                        ? "Overcharging"
+                        : hud.fixer.action === "FIRED"
+                          ? "Fired"
+                          : "Waiting"}
+                </span>
+              </div>
+              <p className="fixer-reason">
+                {agentState.revoked
+                  ? "You fired me. I can't spend your money anymore."
+                  : runOver
+                    ? `Run over. I earned $${agentState.spentUsdc.toFixed(2)} this time. Press R to go again.`
+                    : hud.fixer.reason}
+              </p>
+              {offer && !runOver && <ActionPill {...offer} />}
+            </div>
+
+            <ActionPill {...firePill} />
+
+            {hud.phase !== "title" && (
+              <p className="quiet-line">
+                Test money only, paid by Kiriko, not you. ${agentState.capUsdc.toFixed(2)} limit registered
+                {mode === "practice" ? " (practice)" : " on Hedera"} · $
+                {agentState.remainingUsdc.toFixed(2)} left
+                {limitReceipt?.href ? (
+                  <>
+                    {" · "}
+                    <a href={limitReceipt.href} target="_blank" rel="noreferrer">
+                      view receipt
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            )}
+            {latestReceipt && latestReceipt !== limitReceipt && (
+              <p className="quiet-line">
+                Last: {latestReceipt.label}
+                {latestReceipt.href ? (
+                  <>
+                    {" · "}
+                    <a href={latestReceipt.href} target="_blank" rel="noreferrer">
+                      view
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            )}
+          </div>
+        </footer>
+      )}
+
+      {isPhone && menuOpen && (
+        <dialog
+          ref={menuRef}
+          className="phone-menu-backdrop"
+          aria-label="Game menu"
+          onCancel={(e) => {
+            e.preventDefault();
+            closePhoneMenu();
+          }}
+          onClick={closePhoneMenu}
+        >
+          <div className="phone-menu-sheet box" onClick={(e) => e.stopPropagation()}>
+            <div className="phone-menu-header">
+              <div className="hud-brand">
+                <img src="/logo.svg" alt="" className="hud-logo" width={24} height={24} />
+                <span className="hud-title">Kiriko</span>
+                <span className={`mode-pill mode-pill--${mode}`}>
+                  {mode === "live" ? "Live testnet" : "Practice"}
+                </span>
+              </div>
+              <button type="button" className="btn-ghost phone-menu-close" onClick={closePhoneMenu}>
+                Close
+              </button>
+            </div>
+
+            <div className="phone-menu-list">
+              <ActionPill
+                verb="Music"
+                text={musicOn ? "on" : "off"}
+                pressed={musicOn}
+                label={musicOn ? "Music on" : "Music off"}
+                onClick={() => setMusicPref(!musicOn)}
+              />
+              <ActionPill
+                verb="Effects"
+                text={sfxOn ? "on" : "off"}
+                pressed={sfxOn}
+                label={sfxOn ? "Sound effects on" : "Sound effects off"}
+                onClick={() => setSfxPref(!sfxOn)}
+              />
+              <ActionPill
+                verb="For judges"
+                text="receipts"
+                onClick={() => {
+                  closePhoneMenu();
+                  setJudgeOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        </dialog>
+      )}
 
       <JudgeDrawer
         open={judgeOpen}

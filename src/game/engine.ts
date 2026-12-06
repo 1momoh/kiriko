@@ -139,8 +139,12 @@ export class KirikoEngine {
 
   // Input state
   private keys = new Set<string>();
+  private virtualMove = { x: 0, y: 0 };
+  private virtualSprint = false;
+  private canvasTap: { pointerId: number; clientX: number; clientY: number } | null = null;
   private mouse = { tx: 0, ty: 0, inside: false };
   private paused = false;
+  private menuActive = false;
 
   // Sprint, score and run stats
   private sprint = 1;
@@ -285,6 +289,7 @@ export class KirikoEngine {
   }
 
   private handleKeyDown = (e: KeyboardEvent) => {
+    if (this.menuActive) return;
     const k = e.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) {
       if (this.phase === "playing" || this.phase === "charging") {
@@ -325,8 +330,42 @@ export class KirikoEngine {
     }
   };
 
+  private clearVirtualInput() {
+    this.canvasTap = null;
+    this.virtualMove.x = 0;
+    this.virtualMove.y = 0;
+    this.virtualSprint = false;
+  }
+
+  public setVirtualMove(x: number, y: number) {
+    const mag = Math.hypot(x, y);
+    if (mag < 0.05) {
+      this.virtualMove.x = 0;
+      this.virtualMove.y = 0;
+      return;
+    }
+    if (mag > 1) {
+      this.virtualMove.x = x / mag;
+      this.virtualMove.y = y / mag;
+    } else {
+      this.virtualMove.x = x;
+      this.virtualMove.y = y;
+    }
+  }
+
+  public setVirtualSprint(active: boolean) {
+    this.virtualSprint = active;
+  }
+
+  public setMenuActive(active: boolean) {
+    this.menuActive = active;
+    this.keys.clear();
+    this.clearVirtualInput();
+  }
+
   private handleBlur = () => {
     this.keys.clear();
+    this.clearVirtualInput();
   };
 
   private handleVisibility = () => {
@@ -340,6 +379,7 @@ export class KirikoEngine {
     if (this.paused === paused) return;
     this.paused = paused;
     this.keys.clear();
+    this.clearVirtualInput();
     this.pushHud(true);
   }
 
@@ -347,7 +387,7 @@ export class KirikoEngine {
     this.setPaused(!this.paused);
   }
 
-  private updateMouse(e: MouseEvent) {
+  private updatePointer(e: { clientX: number; clientY: number }) {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const px = ((e.clientX - rect.left) * CANVAS_W) / rect.width;
@@ -356,21 +396,39 @@ export class KirikoEngine {
     this.mouse.ty = py / TILE;
   }
 
-  private handleMouseMove = (e: MouseEvent) => {
-    this.updateMouse(e);
+  private handlePointerMove = (e: PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    this.updatePointer(e);
     this.mouse.inside = true;
   };
 
-  private handleMouseLeave = () => {
+  private handlePointerLeave = () => {
     this.mouse.inside = false;
   };
 
-  private handleMouseDown = (e: MouseEvent) => {
-    if (e.button !== 0 || this.paused) return;
-    this.updateMouse(e);
-    if (this.phase === "playing") {
-      this.tossDonut(this.mouse.tx, this.mouse.ty);
+  private handlePointerDown = (e: PointerEvent) => {
+    if (this.paused || this.menuActive || e.button !== 0 || this.phase !== "playing") return;
+    if (e.pointerType === "touch") {
+      this.canvasTap = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+      this.mouse.inside = false;
+      return;
     }
+    this.updatePointer(e);
+    this.tossDonut(this.mouse.tx, this.mouse.ty);
+  };
+
+  private handlePointerUp = (e: PointerEvent) => {
+    const tap = this.canvasTap;
+    if (tap?.pointerId !== e.pointerId) return;
+    this.canvasTap = null;
+    if (this.paused || this.menuActive || this.donutsHeld <= 0) return;
+    if (Math.hypot(tap.clientX - e.clientX, tap.clientY - e.clientY) > 10) return;
+    this.updatePointer(e);
+    this.tossDonut(this.mouse.tx, this.mouse.ty);
+  };
+
+  private handlePointerCancel = (e: PointerEvent) => {
+    if (this.canvasTap?.pointerId === e.pointerId) this.canvasTap = null;
   };
 
   private handleKeyUp = (e: KeyboardEvent) => {
@@ -382,9 +440,11 @@ export class KirikoEngine {
     window.addEventListener("keyup", this.handleKeyUp);
     window.addEventListener("blur", this.handleBlur);
     document.addEventListener("visibilitychange", this.handleVisibility);
-    this.canvas.addEventListener("mousemove", this.handleMouseMove);
-    this.canvas.addEventListener("mouseleave", this.handleMouseLeave);
-    this.canvas.addEventListener("mousedown", this.handleMouseDown);
+    this.canvas.addEventListener("pointermove", this.handlePointerMove);
+    this.canvas.addEventListener("pointerleave", this.handlePointerLeave);
+    this.canvas.addEventListener("pointerdown", this.handlePointerDown);
+    this.canvas.addEventListener("pointerup", this.handlePointerUp);
+    this.canvas.addEventListener("pointercancel", this.handlePointerCancel);
   }
 
   public destroy() {
@@ -393,9 +453,11 @@ export class KirikoEngine {
     window.removeEventListener("keyup", this.handleKeyUp);
     window.removeEventListener("blur", this.handleBlur);
     document.removeEventListener("visibilitychange", this.handleVisibility);
-    this.canvas.removeEventListener("mousemove", this.handleMouseMove);
-    this.canvas.removeEventListener("mouseleave", this.handleMouseLeave);
-    this.canvas.removeEventListener("mousedown", this.handleMouseDown);
+    this.canvas.removeEventListener("pointermove", this.handlePointerMove);
+    this.canvas.removeEventListener("pointerleave", this.handlePointerLeave);
+    this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
+    this.canvas.removeEventListener("pointerup", this.handlePointerUp);
+    this.canvas.removeEventListener("pointercancel", this.handlePointerCancel);
   }
 
   public startLoop() {
@@ -486,12 +548,14 @@ export class KirikoEngine {
     this.bannerText = null;
     this.bannerTimerMs = 0;
     this.keys.clear();
+    this.clearVirtualInput();
   }
 
   public setCharging(active: boolean, message?: string) {
     if (active) {
       this.phase = "charging";
       this.keys.clear();
+      this.clearVirtualInput();
       if (message) this.showBanner(message, "neutral", 15000);
     } else if (this.phase === "charging") {
       this.phase = "playing";
@@ -871,7 +935,7 @@ export class KirikoEngine {
 
   private update(dt: number, ts: number) {
     // Paused: freeze the alarm, guards, chase timer, lasers and smoke
-    if (this.paused) return;
+    if (this.paused || this.menuActive) return;
     const dtMs = dt * 1000;
 
     if (this.shakeMs > 0) this.shakeMs = Math.max(0, this.shakeMs - dtMs);
@@ -1023,12 +1087,18 @@ export class KirikoEngine {
     if (this.keys.has("a") || this.keys.has("arrowleft")) vx -= 1;
     if (this.keys.has("d") || this.keys.has("arrowright")) vx += 1;
 
-    const len = Math.hypot(vx, vy);
-    this.player.moving = len > 0;
+    if (vx === 0 && vy === 0 && (this.virtualMove.x !== 0 || this.virtualMove.y !== 0)) {
+      vx = this.virtualMove.x;
+      vy = this.virtualMove.y;
+    }
 
-    // Sprint: hold Shift while moving. The bar drains, then refills.
+    const len = Math.hypot(vx, vy);
+    this.player.moving = len > 0.05;
+
+    // Sprint: hold Shift (or touch Sprint) while moving. The bar drains, then refills.
     if (this.sprintExhausted && this.sprint >= SPRINT_RESTART_LEVEL) this.sprintExhausted = false;
-    this.sprinting = len > 0 && this.keys.has("shift") && !this.sprintExhausted && this.sprint > 0;
+    const wantsSprint = this.keys.has("shift") || this.virtualSprint;
+    this.sprinting = this.player.moving && wantsSprint && !this.sprintExhausted && this.sprint > 0;
     if (this.sprinting) {
       this.sprint = Math.max(0, this.sprint - dt / SPRINT_DRAIN_SECONDS);
       if (this.sprint <= 0) {
@@ -1039,7 +1109,7 @@ export class KirikoEngine {
       this.sprint = Math.min(1, this.sprint + dt / SPRINT_REFILL_SECONDS);
     }
 
-    if (len > 0) {
+    if (this.player.moving) {
       vx /= len;
       vy /= len;
       this.player.facingX = vx;

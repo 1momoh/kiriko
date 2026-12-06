@@ -1020,3 +1020,733 @@ a:focus-visible {
     font-size: 32px;
   }
 }
+
+/* ============================================================
+   PHONE / TOUCH LAYOUT (<= 768px or coarse pointer)
+   Desktop (> 768px, mouse/keyboard) stays completely unchanged.
+   ============================================================ */
+@media (max-width: 768px), (pointer: coarse) {
+  html,
+  body,
+  #root {
+    overflow-x: clip;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .judge-panel {
+    overflow-wrap: anywhere;
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+
+  .judge-header .btn-ghost {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+}
+
+.arcade-shell--phone {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top)) env(safe-area-inset-right)
+    calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  overscroll-behavior: none;
+}
+
+/* 1. COMPACT ONE-ROW TOP BAR */
+.hud-top--phone {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 6px;
+  padding: 5px 8px;
+  border-width: 2.5px;
+  box-shadow: inset 0 0 0 2px var(--gold), 2px 2px 0 rgba(30, 26, 20, 0.85);
+}
+
+.hud-phone-status {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hud-top--phone .hud-timer {
+  font-size: 16px;
+  padding: 4px 8px;
+  gap: 5px;
+  min-height: 36px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hud-top--phone .hud-chase-pill {
+  font-size: 13px;
+  padding: 4px 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hud-phone-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.phone-top-btn {
+  min-height: 44px;
+  min-width: 56px;
+  padding: 0 12px;
+  background: var(--cream-deep);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px 4px 10px 4px / 4px 10px 4px 10px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+.phone-top-btn:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0 var(--ink);
+}
+
+.phone-top-btn--active {
+  background: #fbd98e;
+}
+
+.phone-top-btn:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* 2. FULL-WIDTH 14:10 PLAYFIELD */
+.arcade-shell--phone .stage-wrap {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 0;
+}
+
+.arcade-shell--phone .canvas-frame {
+  width: 100%;
+  box-sizing: content-box;
+  overflow: clip;
+  aspect-ratio: 14 / 10;
+  border-left: 0;
+  border-right: 0;
+  border-top: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  outline: none;
+  border-radius: 0;
+  box-shadow: 0 2px 0 var(--gold), 0 -2px 0 var(--gold);
+}
+
+.arcade-shell--phone .game-canvas {
+  cursor: default;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* GOAL BOX: compact top-left on playfield so doors/case stay visible */
+.arcade-shell--phone .goal-box {
+  top: 5px;
+  left: 5px;
+  max-width: min(230px, 60%);
+  padding: 4px 8px 5px;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 1.5px var(--gold), 2px 2px 0 rgba(30, 26, 20, 0.8);
+}
+
+.arcade-shell--phone .goal-line {
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.arcade-shell--phone .goal-meta {
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+.arcade-shell--phone .goal-hint {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+/* PLAYFIELD OVERLAYS: sized strictly to playfield, scrollable if tall, never clipped */
+.arcade-shell--phone .stage-overlay {
+  padding: 6px;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.arcade-shell--phone .title-card,
+.arcade-shell--phone .result-card {
+  margin: auto 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-width: 2.5px;
+  box-shadow: inset 0 0 0 2px var(--gold), 2px 2px 0 rgba(30, 26, 20, 0.85);
+}
+
+.arcade-shell--phone .title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.arcade-shell--phone .title-lockup {
+  order: 1;
+  height: 30px;
+  width: auto;
+  margin: 0 auto 6px;
+  padding: 3px 10px;
+  border-radius: 8px;
+}
+
+.arcade-shell--phone .title-goal {
+  order: 2;
+  font-size: 13px;
+  line-height: 1.2;
+  margin: 0 0 6px;
+  padding: 3px 8px;
+}
+
+.arcade-shell--phone .title-buttons {
+  order: 3;
+  gap: 8px;
+  margin-bottom: 6px;
+  width: 100%;
+}
+
+.arcade-shell--phone .title-pitch {
+  order: 4;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 5px;
+}
+
+.arcade-shell--phone .title-sub {
+  order: 5;
+  font-size: 12px;
+  line-height: 1.25;
+  margin: 0 0 6px;
+}
+
+.arcade-shell--phone .controls-legend {
+  order: 6;
+  width: 100%;
+  font-size: 12px;
+  padding-top: 6px;
+  gap: 4px 10px;
+}
+
+.arcade-shell--phone .btn-primary,
+.arcade-shell--phone .btn-ghost,
+.arcade-shell--phone .btn-big {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 15px;
+  border-width: 2.5px;
+  box-shadow: 2px 2px 0 var(--ink);
+  touch-action: manipulation;
+}
+
+.arcade-shell--phone .btn-big {
+  min-width: 136px;
+  font-size: 17px;
+  padding: 10px 18px;
+}
+
+.arcade-shell--phone .btn-ghost--lg {
+  padding: 10px 16px;
+  font-size: 16px;
+}
+
+.arcade-shell--phone .result-title {
+  font-size: 24px;
+  margin: 0 0 4px;
+}
+
+.arcade-shell--phone .result-card--win {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.arcade-shell--phone .result-card--win .result-title {
+  order: 1;
+  font-size: 21px;
+}
+
+.arcade-shell--phone .result-card--win .result-copy {
+  order: 2;
+  margin-bottom: 8px;
+}
+
+.arcade-shell--phone .result-card--win .title-buttons {
+  order: 3;
+  margin-bottom: 8px;
+}
+
+.arcade-shell--phone .result-card--win .result-stats {
+  order: 4;
+  margin-bottom: 6px;
+}
+
+.arcade-shell--phone .result-card--win .win-proofs {
+  order: 5;
+  margin-bottom: 0;
+}
+
+.arcade-shell--phone .result-copy {
+  font-size: 13.5px;
+  line-height: 1.3;
+  margin: 0 0 8px;
+}
+
+.arcade-shell--phone .result-stats {
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.arcade-shell--phone .result-stats div {
+  padding: 4px 8px;
+  border-width: 2px;
+}
+
+.arcade-shell--phone .result-stats dt {
+  font-size: 10.5px;
+}
+
+.arcade-shell--phone .result-stats dd {
+  font-size: 13.5px;
+}
+
+.arcade-shell--phone .win-proofs {
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 6px 8px;
+}
+
+.arcade-shell--phone .win-proof-row {
+  font-size: 12px;
+  gap: 8px;
+}
+
+.arcade-shell--phone .stage-toast {
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 6px 10px;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.25;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 1.5px var(--gold), 2px 2px 0 rgba(30, 26, 20, 0.85);
+}
+
+/* 3. BOTTOM PHONE HUD: HELPER SPEECH + SINGLE ACTION + TOUCH CONTROLS */
+.hud-bottom--phone {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0 6px;
+  padding: 8px 10px;
+  border-width: 2.5px;
+  box-shadow: inset 0 0 0 2px var(--gold), 2px 2px 0 rgba(30, 26, 20, 0.85);
+}
+
+.phone-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-bottom--phone .hud-prompt {
+  font-size: 14px;
+  line-height: 1.25;
+  min-height: 0;
+}
+
+.hud-bottom--phone .fixer-bubble {
+  padding: 7px 10px;
+  gap: 4px;
+  border-width: 2px;
+  border-radius: 14px 12px 16px 10px / 12px 16px 10px 14px;
+  box-shadow: 2px 2px 0 rgba(30, 26, 20, 0.85);
+}
+
+.hud-bottom--phone .fixer-bubble::after {
+  display: none;
+}
+
+.hud-bottom--phone .fixer-header {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.hud-bottom--phone .fixer-state {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-width: 1.5px;
+}
+
+.phone-limit-tag {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #14584e;
+  background: #cfebe3;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.hud-bottom--phone .fixer-reason {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.phone-current-action .act-pill {
+  min-height: 46px;
+  padding: 4px 10px 4px 4px;
+  gap: 8px;
+  font-size: 15px;
+  border-width: 2px;
+  box-shadow: 2px 2px 0 var(--ink);
+  touch-action: manipulation;
+}
+
+.phone-current-action .act-verb {
+  padding: 5px 10px;
+  font-size: 14px;
+}
+
+.phone-current-action .act-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* 4. ON-SCREEN TOUCH CONTROLS (LEFT THUMB JOYSTICK, RIGHT THUMB ACTIONS) */
+.touch-deck {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 2px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touch-deck--disabled {
+  opacity: 0.45;
+}
+
+.touch-stick-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-stick {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: var(--cream-deep);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--gold), 3px 3px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-stick--active {
+  background: #f5de9e;
+}
+
+.touch-stick__dir {
+  position: absolute;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink-soft);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.touch-stick__dir--n {
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.touch-stick__dir--s {
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.touch-stick__dir--w {
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.touch-stick__dir--e {
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.touch-stick__knob {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #f6a93b;
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.touch-stick__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.touch-buttons {
+  flex: 1 1 auto;
+  margin-left: auto;
+  min-width: 0;
+  max-width: 236px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.touch-btn {
+  min-height: 52px;
+  padding: 6px 8px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 6px 12px 6px / 6px 12px 6px 12px;
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
+}
+
+.touch-btn:disabled {
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.touch-btn__icon {
+  image-rendering: pixelated;
+  flex: none;
+}
+
+.touch-btn__title {
+  white-space: nowrap;
+}
+
+.touch-btn--toss {
+  flex-direction: row;
+  gap: 5px;
+}
+
+.touch-btn--open {
+  grid-column: 1 / -1;
+  min-height: 50px;
+  background: var(--cream-deep);
+  font-size: 16px;
+}
+
+.touch-btn--ready {
+  background: #fde3a6;
+}
+
+.touch-btn--open.touch-btn--ready {
+  background: #f6a93b;
+}
+
+.touch-btn--muted {
+  opacity: 0.72;
+}
+
+.touch-btn--active,
+.touch-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0.5px 0.5px 0 var(--ink);
+  background: #f6a93b;
+}
+
+.touch-sprint-bar {
+  width: 100%;
+  max-width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(30, 26, 20, 0.18);
+  border: 1.5px solid var(--ink);
+  overflow: hidden;
+}
+
+.touch-sprint-fill {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+  transition: width 0.08s linear;
+}
+
+/* 5. PHONE MENU SHEET */
+.phone-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  overflow-y: auto;
+  background: transparent;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+    calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+
+.phone-menu-backdrop::backdrop {
+  background: rgba(30, 26, 20, 0.58);
+}
+
+.phone-menu-sheet {
+  width: min(400px, 100%);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.phone-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phone-menu-header .hud-brand {
+  flex-wrap: wrap;
+}
+
+.phone-menu-header .hud-title {
+  font-size: 20px;
+}
+
+.phone-menu-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 14px;
+  touch-action: manipulation;
+}
+
+.phone-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phone-menu-list .act-pill {
+  min-height: 48px;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+
+.phone-menu-list .act-pill[aria-pressed="true"] .act-verb {
+  background: #fbd98e;
+}
+
+@media (max-width: 380px) {
+  .hud-top--phone .hud-timer {
+    font-size: 15px;
+    padding: 4px 6px;
+  }
+
+  .phone-top-btn {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .touch-stick {
+    width: 112px;
+    height: 112px;
+  }
+
+  .touch-stick__knob {
+    width: 48px;
+    height: 48px;
+  }
+
+  .touch-deck {
+    gap: 10px;
+  }
+
+  .touch-btn--toss {
+    flex-wrap: wrap;
+    padding-inline: 4px;
+  }
+}

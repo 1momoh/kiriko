@@ -1,6 +1,6 @@
 # Kiriko
 
-### ▶ Play it now: **https://kiriko.onrender.com**
+### ▶ Play it now: **https://kiriko.onrender.com**  [![CI](https://github.com/1momoh/kiriko/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/1momoh/kiriko/actions)
 
 Live on Sepolia and Hedera testnet, no wallet and no sign-up. (It runs on a free host: the first load after a quiet spell can take up to a minute. A ping every 10 minutes keeps it awake.) Prefer to run it yourself? See [Quick start](#quick-start).
 

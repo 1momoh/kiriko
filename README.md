@@ -105,7 +105,7 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 | --- | --- |
 | **Hedera** ("an agent that earns more than it costs is a business") | The helper earns real fees ($1.50 shortcut, $1.20 smoke) under a $5 cap on spend-gate `0.0.11720604`. Its greedy $6.50 ask is refused on-chain, and FIRE revokes it. Every paid, refused and fired event goes to HCS `0.0.11720140`, so its books are public. The win card shows the helper's books (earned vs refused). Costs: one live run cost about 0.35 test HBAR plus about 0.0003 Sepolia ETH (gas and the 0.0000317 ETH payout together), and booked $1.50 in fees. On testnet these numbers show the flow, not a real profit ([live log](docs/live/live-test-2026-12-04.md#costs-and-balances)) |
 | **ENS** ("a name, a reputation, and a place to be found") | Name: `kirikoscout.eth`. Place to be found: its `addr` and `kiriko.payout` records are read live before every charge, and money can only go there. Reputation: its `kiriko.hedera` record points to its Hedera account, where its HCS history of paid and refused charges lives |
-| **Uniswap** | Every paid action swaps USDC → ETH on Sepolia v3 (QuoterV2 + SwapRouter02) *before* the door opens. The player's budget stays in a stable coin (USDC), so a $5 limit means $5. The helper says in its ENS record which token it wants paid in (`kiriko.payout`, now ETH). Uniswap is what lets the two differ: the payer keeps dollars, the agent gets its own token. Change the record to USDC and the swap is skipped. Feedback in [FEEDBACK.md](FEEDBACK.md) |
+| **Uniswap** | Every paid action swaps USDC → ETH on Sepolia v3 (QuoterV2 + SwapRouter02) *before* the door opens. The player's budget stays in a stable coin (USDC), so a $5 limit means $5. The helper says in its ENS record which token it wants paid in (`kiriko.payout`, now ETH). Uniswap is what lets the two differ: the payer keeps dollars, the agent gets its own token. Change the record to USDC and the swap is skipped. Feedback in [FEEDBACK.md](FEEDBACK.md) — Uniswap hackathon feedback form submitted on 6 Dec 2026 (confirmation: "Thanks for sharing your feedback") |
 
 ## How the game uses all three sponsor rails
 
@@ -114,6 +114,19 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 | **ENS (Sepolia ENSv2)** | Shortcut doors, smoke bombs, and paid chase escapes pay **only** the address and token read live from `kirikoscout.eth` (`kiriko.payout = eip155:11155111/slip44:60` -> ETH to `0x4A565457fC12Fd8742cD2095369587E5ae8ec60e`). | [ENSv2 Resolver](https://sepolia.etherscan.io/address/0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C) |
 | **Uniswap v3 (Sepolia)** | Converts the pre-funded guest session's USDC into ETH **before** opening the shortcut door, delivering a smoke bomb, or resolving a paid chase escape. The live `QuoterV2` quote sets the rate. | [Door Swap `0x869b…38c0`](https://sepolia.etherscan.io/tx/0x869b2a53bd23dad6a3ae6ccb82899b874faf1be3ca70458866ba37681dfa38c0) · [Smoke Swap `0xde02…552b`](https://sepolia.etherscan.io/tx/0xde02a3f988144aaa42f06658ced584ed3c61e53e8d80b58c0903e9e37622552b) |
 | **Hedera Spend-Gate + HCS** | Approves fair fees (`$1.50` door, `$1.20` smoke bomb), **blocks** Room 2's `$6.50` overcharge (`OverspendBlocked`), stamps receipts & refusals on HCS, and honors **FIRE** via on-chain `revoke()`. | [Spend-Gate `0.0.11720604`](https://hashscan.io/testnet/contract/0.0.11720604) · [HCS `0.0.11720140`](https://hashscan.io/testnet/topic/0.0.11720140) |
+
+---
+
+## Agent identity
+
+Hedera **HCS-14** (Universal Agent ID) gives an AI agent one portable, verifiable on-chain identifier (UAID) that links its account, profile, and public history across chains and registries.
+
+- **Helper UAID (HCS-14):** `uaid:aid:71MYM4NB2xwyVoTtp7pkJYHiVQ58TzhWNcDp1kv6caYZgJ7h18xueLLbAjyFZ5whjG;uid=0.0.11720140@0.0.11720138;registry=hol;proto=hcs-10;nativeId=hedera:testnet:0.0.11720138;domain=kirikoscout.eth`
+- **HCS-11 profile topic (Hedera Testnet):** [0.0.11764058](https://hashscan.io/testnet/topic/0.0.11764058) ([create tx](https://hashscan.io/testnet/transaction/0.0.11702749-1796568889-356558875) · [profile tx](https://hashscan.io/testnet/transaction/0.0.11702749-1796568893-876014793))
+- **Ledger attestation on `0.0.11720140` (seq 35):** [HashScan tx](https://hashscan.io/testnet/transaction/0.0.11702749-1796568894-918631909)
+- **Helper Hedera account:** [0.0.11720138](https://hashscan.io/testnet/account/0.0.11720138)
+- **Sepolia ENS `agent-id` text record on `kirikoscout.eth`:** [Etherscan tx `0x3d7a…6d64`](https://sepolia.etherscan.io/tx/0x3d7a2ecca9b6de092a5f20a7ab4e71b17fc01a928229470b50c381d627c56d64)
+- **Script & saved record:** `npm run identity` (`scripts/agent-identity.mjs` using `@hashgraphonline/standards-sdk` → [`docs/live/agent-identity.json`](docs/live/agent-identity.json))
 
 ---
 

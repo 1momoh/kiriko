@@ -64,6 +64,22 @@ function readJsonIfExists(relPath) {
   }
 }
 
+function readPublicAgentIdentity() {
+  const raw = readJsonIfExists("docs/live/agent-identity.json");
+  if (!raw || !raw.uaid) return null;
+  return {
+    standard: raw.standard || "HCS-14",
+    uaid: String(raw.uaid),
+    hashscanHref: raw.hashscanHref || raw.profile?.topicHref || raw.ledgerTopicHref || null,
+    profileTopicId: raw.profile?.topicId || null,
+    profileTopicHref: raw.profile?.topicHref || null,
+    ledgerTopicId: raw.ledgerTopicId || CONFIG.hcsTopicId,
+    ledgerTopicHref: raw.ledgerTopicHref || `https://hashscan.io/testnet/topic/${CONFIG.hcsTopicId}`,
+    ensTextRecordKey: raw.ensTextRecord?.key || null,
+    ensTextRecordHref: raw.ensTextRecord?.href || null,
+  };
+}
+
 const DIST = join(ROOT, "dist");
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -119,7 +135,21 @@ const server = http.createServer(async (req, res) => {
     // Health & live status
     if (req.method === "GET" && (path === "/api/health" || path === "/api/status")) {
       const status = await getOperatorStatus();
-      sendJson(res, 200, status);
+      sendJson(res, 200, {
+        ...status,
+        agentIdentity: readPublicAgentIdentity(),
+      });
+      return;
+    }
+
+    // Public HCS-14 agent identity (from docs/live/agent-identity.json)
+    if (req.method === "GET" && path === "/api/agent-identity") {
+      const identity = readPublicAgentIdentity();
+      if (!identity) {
+        sendJson(res, 404, { error: "Agent identity not configured" });
+        return;
+      }
+      sendJson(res, 200, identity);
       return;
     }
 
@@ -408,6 +438,7 @@ const server = http.createServer(async (req, res) => {
             }
           : null,
         gameSessions: readSessionsLog(),
+        agentIdentity: readPublicAgentIdentity(),
         ensRecords: readJsonIfExists("docs/live/ens-records.json"),
         job120: readJsonIfExists("docs/live/job-120.json"),
       });

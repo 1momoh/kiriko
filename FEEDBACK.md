@@ -2,7 +2,7 @@
 
 Form: https://developers.uniswap.org/hackathon-feedback
 
-Status: pending, I'll submit it myself before the deadline.
+Status: submitted on 6 Dec 2026 (confirmation: "Thanks for sharing your feedback").
 
 ## What I used on Ethereum Sepolia
 

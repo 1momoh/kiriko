@@ -1,0 +1,59 @@
+{
+  "standard": "HCS-14",
+  "sdk": "@hashgraphonline/standards-sdk",
+  "network": "testnet",
+  "uaid": "uaid:aid:71MYM4NB2xwyVoTtp7pkJYHiVQ58TzhWNcDp1kv6caYZgJ7h18xueLLbAjyFZ5whjG;uid=0.0.11720140@0.0.11720138;registry=hol;proto=hcs-10;nativeId=hedera:testnet:0.0.11720138;domain=kirikoscout.eth",
+  "parsedUaid": {
+    "method": "aid",
+    "id": "71MYM4NB2xwyVoTtp7pkJYHiVQ58TzhWNcDp1kv6caYZgJ7h18xueLLbAjyFZ5whjG",
+    "params": {
+      "uid": "0.0.11720140@0.0.11720138",
+      "registry": "hol",
+      "proto": "hcs-10",
+      "nativeId": "hedera:testnet:0.0.11720138",
+      "domain": "kirikoscout.eth"
+    }
+  },
+  "ensName": "kirikoscout.eth",
+  "ensResolver": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C",
+  "ensAppHref": "https://sepolia.app.ens.domains/kirikoscout.eth",
+  "helperHederaAccount": "0.0.11720138",
+  "helperHederaAccountHref": "https://hashscan.io/testnet/account/0.0.11720138",
+  "operatorAccount": "0.0.11702749",
+  "payoutAddress": "0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+  "payoutAddressHref": "https://sepolia.etherscan.io/address/0x4A565457fC12Fd8742cD2095369587E5ae8ec60e",
+  "payoutRecord": "eip155:11155111/slip44:60",
+  "spendGateContractId": "0.0.11720604",
+  "spendGateHref": "https://hashscan.io/testnet/contract/0.0.11720604",
+  "ledgerTopicId": "0.0.11720140",
+  "ledgerTopicHref": "https://hashscan.io/testnet/topic/0.0.11720140",
+  "profile": {
+    "standard": "HCS-11",
+    "method": "hcs-topic",
+    "topicId": "0.0.11764058",
+    "topicHref": "https://hashscan.io/testnet/topic/0.0.11764058",
+    "createTransactionId": "0.0.11702749@1796568889.356558875",
+    "createTransactionHref": "https://hashscan.io/testnet/transaction/0.0.11702749-1796568889-356558875",
+    "transactionId": "0.0.11702749@1796568893.876014793",
+    "transactionHref": "https://hashscan.io/testnet/transaction/0.0.11702749-1796568893-876014793",
+    "sequenceNumber": "1"
+  },
+  "ledgerAttestation": {
+    "topicId": "0.0.11720140",
+    "topicHref": "https://hashscan.io/testnet/topic/0.0.11720140",
+    "transactionId": "0.0.11702749@1796568894.918631909",
+    "transactionHref": "https://hashscan.io/testnet/transaction/0.0.11702749-1796568894-918631909",
+    "sequenceNumber": "35"
+  },
+  "hashscanHref": "https://hashscan.io/testnet/topic/0.0.11764058",
+  "ensTextRecord": {
+    "key": "agent-id",
+    "resolver": "0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C",
+    "value": "uaid:aid:71MYM4NB2xwyVoTtp7pkJYHiVQ58TzhWNcDp1kv6caYZgJ7h18xueLLbAjyFZ5whjG;uid=0.0.11720140@0.0.11720138;registry=hol;proto=hcs-10;nativeId=hedera:testnet:0.0.11720138;domain=kirikoscout.eth",
+    "tx": "0x3d7a2ecca9b6de092a5f20a7ab4e71b17fc01a928229470b50c381d627c56d64",
+    "href": "https://sepolia.etherscan.io/tx/0x3d7a2ecca9b6de092a5f20a7ab4e71b17fc01a928229470b50c381d627c56d64",
+    "status": "set",
+    "verified": true
+  },
+  "createdAt": "2026-12-06T14:55:16.411Z"
+}

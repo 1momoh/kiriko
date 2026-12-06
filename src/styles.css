@@ -1171,6 +1171,15 @@ a:focus-visible {
   font-size: 14px;
 }
 
+.judge-chip--wide {
+  grid-column: 1 / -1;
+}
+
+.judge-uaid-link {
+  word-break: break-all;
+  line-height: 1.35;
+}
+
 .judge-section {
   border-top: 2px dashed var(--gold);
   padding-top: 16px;

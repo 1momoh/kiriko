@@ -83,3 +83,18 @@ All transactions below are public testnet proofs (also saved in `docs/live/game-
 | HCS receipts (seq 5, 6, 7, 8) | Hedera Testnet | https://hashscan.io/testnet/topic/0.0.11720140 |
 
 Preserved 120 USDC baseline job receipts remain intact in `docs/live/job-120.json` and `docs/live/ens-records.json`.
+
+**Uniswap hackathon feedback:** Submitted on 6 Dec 2026 via https://developers.uniswap.org/hackathon-feedback (confirmation: `"Thanks for sharing your feedback"`). Notes are recorded in [`FEEDBACK.md`](FEEDBACK.md).
+
+---
+
+## 4. Agent identity
+
+Hedera **HCS-14** (Universal Agent ID) gives an AI agent one portable, verifiable on-chain identifier (UAID) that links its account, profile, and public history across chains and registries.
+
+- **Helper UAID (HCS-14):** `uaid:aid:71MYM4NB2xwyVoTtp7pkJYHiVQ58TzhWNcDp1kv6caYZgJ7h18xueLLbAjyFZ5whjG;uid=0.0.11720140@0.0.11720138;registry=hol;proto=hcs-10;nativeId=hedera:testnet:0.0.11720138;domain=kirikoscout.eth`
+- **HCS-11 profile topic (Hedera Testnet):** https://hashscan.io/testnet/topic/0.0.11764058
+- **Ledger attestation (`0.0.11720140`, seq 35):** https://hashscan.io/testnet/transaction/0.0.11702749-1796568894-918631909
+- **Helper Hedera account:** https://hashscan.io/testnet/account/0.0.11720138
+- **Sepolia ENS `agent-id` text record (`kirikoscout.eth`):** https://sepolia.etherscan.io/tx/0x3d7a2ecca9b6de092a5f20a7ab4e71b17fc01a928229470b50c381d627c56d64
+- **Public record & idempotent script:** `docs/live/agent-identity.json` (`npm run identity` / `scripts/agent-identity.mjs` via `@hashgraphonline/standards-sdk`). Also shown in the **For judges** drawer.

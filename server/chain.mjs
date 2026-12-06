@@ -50,7 +50,14 @@ loadEnvFile(process.env.KIRIKO_ENV_FILE);
 loadEnvFile(join(ROOT, ".env"));
 
 export function redactSecrets(input) {
-  return String(input ?? "").replace(/0x[a-fA-F0-9]{48,}/g, "0x[redacted]");
+  const privateKey = process.env.HEDERA_PRIVATE_KEY?.replace(/^0x/i, "");
+  let message = String(input ?? "");
+  if (privateKey) {
+    message = message.split(privateKey).join("[redacted]");
+  }
+  return message
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[redacted URL]")
+    .replace(/0x[a-fA-F0-9]{48,}/g, "0x[redacted]");
 }
 
 export const CONFIG = {

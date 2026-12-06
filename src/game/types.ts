@@ -36,6 +36,18 @@ export interface EnsRecordInfo {
   hederaAccountHref: string;
 }
 
+export interface AgentIdentityInfo {
+  standard: string;
+  uaid: string;
+  hashscanHref: string | null;
+  profileTopicId?: string | null;
+  profileTopicHref?: string | null;
+  ledgerTopicId?: string | null;
+  ledgerTopicHref?: string | null;
+  ensTextRecordKey?: string | null;
+  ensTextRecordHref?: string | null;
+}
+
 export interface QuoteInfo {
   amountUsdc: string;
   amountOutWeth: string;

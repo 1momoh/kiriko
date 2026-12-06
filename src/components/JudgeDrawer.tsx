@@ -44,6 +44,9 @@ export function JudgeDrawer({
   const payoutAddressHref =
     ens?.payoutAddressHref || `https://sepolia.etherscan.io/address/${payoutAddress}`;
   const shortPayoutAddress = `${payoutAddress.slice(0, 6)}…${payoutAddress.slice(-4)}`;
+  const agentIdentity =
+    backendStatus?.agentIdentity ??
+    (typeof __KIRIKO_AGENT_IDENTITY__ !== "undefined" ? __KIRIKO_AGENT_IDENTITY__ : null);
 
   return (
     <div className="judge-backdrop" role="dialog" aria-modal="true" aria-label="For judges: live proofs">
@@ -81,6 +84,19 @@ export function JudgeDrawer({
               {ensName} ↗
             </a>
           </div>
+          {agentIdentity?.uaid && (
+            <div className="judge-chip judge-chip--wide">
+              <span className="judge-label">Agent ID ({agentIdentity.standard || "HCS-14"}):</span>
+              <a
+                href={agentIdentity.hashscanHref || hcsTopicHref}
+                target="_blank"
+                rel="noreferrer"
+                className="judge-uaid-link"
+              >
+                {agentIdentity.uaid} ↗
+              </a>
+            </div>
+          )}
         </div>
 
         <section className="judge-section">

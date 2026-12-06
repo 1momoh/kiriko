@@ -1,5 +1,6 @@
 import type {
   AgentGateState,
+  AgentIdentityInfo,
   ChargePurpose,
   ChargeResponse,
   EnsRecordInfo,
@@ -52,6 +53,7 @@ export interface BackendStatus {
     hederaHbar: string;
   };
   ens?: EnsRecordInfo;
+  agentIdentity?: AgentIdentityInfo | null;
   note?: string;
   error?: string;
 }
@@ -87,6 +89,7 @@ export interface ProofsResponse {
     }>;
   };
   ensRecords: Record<string, unknown> | null;
+  agentIdentity?: AgentIdentityInfo | null;
   job120: Record<string, unknown> | null;
 }
 

@@ -49,7 +49,7 @@ To verify the repository and live testnet contracts:
 
 ```bash
 npm run verify   # expected last line: 12/12 passed (offline, the 5 network checks show SKIP: "7/12 passed (5 network skipped)")
-npm test         # expected: pass 21, fail 0 (spend-gate contract, helper prices, budget/books math, charge input checks, music and effects prefs)
+npm test         # expected: pass 22, fail 0 (spend-gate contract, helper prices, budget/books math, charge input checks, music and effects prefs)
 npm run build    # expected: "✓ built"
 ```
 

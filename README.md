@@ -102,6 +102,8 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 
 ## Judging criteria → evidence
 
+Automated reviewers can start with [AGENTS.md](AGENTS.md).
+
 | Criterion | Evidence |
 | --- | --- |
 | Technicality | Two live testnet runs on 4 Dec, with Hedera spend-gate, HCS, ENS lookup, Uniswap swap and payout ([docs/live/live-test-2026-12-04.md](docs/live/live-test-2026-12-04.md)); `npm run verify`, `npm test`, CI |

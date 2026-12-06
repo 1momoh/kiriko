@@ -24,7 +24,7 @@ Needs Node 22.18 or newer. The same setup in machine-readable form: [`docs/judge
 
 `npm run verify` runs local structural, naming, and safety checks plus optional read-only network checks against Hedera Testnet Mirror Node and Ethereum Sepolia public RPC.
 
-**Expected output:** the last line is `12/12 passed`. With no internet, the 5 network checks print `SKIP` and the last line is `7/12 passed (5 network skipped)`; the command still exits 0. `npm test` should print `pass 21` and `fail 0` (5 of them test the spend-gate contract in an in-memory EVM; 5 test the budget meter and helper's books math; 4 test the music and sound-effects prefs). `npm run build` ends with `✓ built`.
+`npm run verify` reports `12/12 passed` when all checks succeed. If all five optional network checks are skipped, it reports `7/12 passed (5 network skipped)` and exits 0. `npm test` should report `pass 22` and `fail 0`. `npm run build` ends with `✓ built`.
 
 ---
 
@@ -64,17 +64,25 @@ This starts both the local payment backend (`http://localhost:8787`) and the Vit
 
 ---
 
-## 3. Verify live testnet receipts (2 minutes)
+## Claims and proof
 
-Players pay `kirikoscout.eth` for shortcuts, smoke bombs, and chase escapes. The helper earns its fees from player purchases. For the demo, I fund a testnet wallet that pays on behalf of judges. In real play, each player would pay from their own wallet. HCS topic `0.0.11720140` records each fee as both helper revenue and a player cost. [View the topic on HashScan](https://hashscan.io/testnet/topic/0.0.11720140).
+Run the [automated checks](#1-run-automated-checks-30-seconds) to verify the checkout.
+
+| Prize claim | Status | Implementation | Public proof |
+| --- | --- | --- | --- |
+| Hedera Most Profitable Agent | **Real** testnet fees, $5 cap, refusals, and revocation. **Demo** economics with operator-funded testnet balances. | [Spend-gate operator, cap, spend, and FIRE](contracts/KirikoSpendGate.sol#L28-L64), [HCS and registration](server/chain.mjs#L298-L359), [approval and refusal](server/chain.mjs#L379-L466), [paid receipt](server/chain.mjs#L586-L618), [FIRE receipt](server/chain.mjs#L654-L695), [books calculation](src/game/budget.ts#L78-L101) and [display](src/App.tsx#L1012-L1038) | [Spend-gate](https://hashscan.io/testnet/contract/0.0.11720604), [HCS log](https://hashscan.io/testnet/topic/0.0.11720140), [run costs and balances](docs/live/live-test-2026-12-04.md#costs-and-balances), and the cap, approval, refusal, and FIRE receipts below. |
+| ENS | **Real** Sepolia records and payouts for `kirikoscout.eth`. | [Read `addr`, `kiriko.payout`, and `kiriko.hedera`](server/chain.mjs#L211-L234), [resolve at charge time](server/chain.mjs#L374-L377), [pay the resolved address](server/chain.mjs#L525-L576) | [ENSv2 resolver](https://sepolia.etherscan.io/address/0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C), [ENS record receipts](docs/live/ens-records.json), and the ETH payouts below. |
+| Uniswap | **Real** Sepolia v3 USDC → WETH swaps, followed by unwrapping and ETH payout. | [QuoterV2](server/chain.mjs#L236-L280), [SwapRouter02, unwrap, and payout](server/chain.mjs#L468-L557) | Shortcut and smoke bomb swap and payout receipts below. |
+| Hedera and ENS agent identity | **Real** HCS-14 UAID, Hedera Testnet attestation, and Sepolia ENS `agent-id` text record. | [UAID, profile, and attestation](scripts/agent-identity.mjs#L224-L322), [ENS text record](scripts/agent-identity.mjs#L134-L200), [save public record](scripts/agent-identity.mjs#L327-L362) | [Profile, attestation, ENS transaction, and saved record](#4-agent-identity). |
+
+### 3. Verify live testnet receipts (2 minutes)
+
+Players pay `kirikoscout.eth` for shortcuts, smoke bombs, and chase escapes. The helper earns its fees from player purchases. For the demo, I fund a testnet wallet that pays on behalf of judges. In real play, each player would pay from their own wallet. HCS topic `0.0.11720140` records each fee as both helper revenue and a player cost.
 
 All transactions below are public testnet proofs (also saved in `docs/live/game-sessions.json` and `docs/live/job-120.json`):
 
 | Step | Network | Public Explorer Link |
 | --- | --- | --- |
-| Spend-Gate contract | Hedera Testnet | https://hashscan.io/testnet/contract/0.0.11720604 |
-| Proof / refusal HCS log | Hedera Testnet | https://hashscan.io/testnet/topic/0.0.11720140 |
-| ENSv2 Resolver (`kirikoscout.eth`) | Ethereum Sepolia | https://sepolia.etherscan.io/address/0x394D97E21E5aFb3f43cbA7b9C7DEa0a45919b00C |
 | Session 1 fixer registered (`$5.00` cap) | Hedera Testnet | https://hashscan.io/testnet/transaction/0xa5b4e201d7ca4ae1b4372d3465c223f46a9e78712873d5f44c442ea75bf3b5e1 |
 | Room 1 shortcut approved (`$1.50`) | Hedera Testnet | https://hashscan.io/testnet/transaction/0xfe09353bf85f8e4f7386fbaf9fc8d8b348ff5f94246434d3f8567e9eabd06de2 |
 | Room 1 shortcut Uniswap swap | Ethereum Sepolia | https://sepolia.etherscan.io/tx/0x869b2a53bd23dad6a3ae6ccb82899b874faf1be3ca70458866ba37681dfa38c0 |
@@ -92,7 +100,7 @@ I submitted the Uniswap hackathon feedback form on 6 Dec 2026 and received the c
 
 ---
 
-## 4. Agent identity
+### 4. Agent identity
 
 Hedera **HCS-14** (Universal Agent ID) gives an agent one portable, verifiable on-chain identifier (UAID) that links its account, profile, and public history across chains and registries.
 
@@ -102,3 +110,10 @@ Hedera **HCS-14** (Universal Agent ID) gives an agent one portable, verifiable o
 - **Helper Hedera account:** https://hashscan.io/testnet/account/0.0.11720138
 - **Sepolia ENS `agent-id` text record (`kirikoscout.eth`):** https://sepolia.etherscan.io/tx/0x3d7a2ecca9b6de092a5f20a7ab4e71b17fc01a928229470b50c381d627c56d64
 - **Public record & idempotent script:** `docs/live/agent-identity.json` (`npm run identity` / `scripts/agent-identity.mjs` via `@hashgraphonline/standards-sdk`). Also shown in the **For judges** drawer.
+
+
+### Known limits
+
+- Live payments use Sepolia and Hedera Testnet only. The fees and costs demonstrate the payment flow using testnet funds.
+- Practice mode simulates payments, refusals, and FIRE locally. The **For judges** drawer shows recorded live testnet receipts.
+- Pending payments are held in server memory. A restart can drop an in-flight payment. [Pending payment handling](server/index.mjs#L276-L310)

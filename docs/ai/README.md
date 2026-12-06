@@ -31,7 +31,7 @@ This directory holds Kiriko's product specifications, prompt records, and per-fi
 | --- | --- | --- |
 | `.gitignore`, `.env.example` | Initial scaffold + playbook pass | Placeholder env names and safe public defaults only; no secrets |
 | `README.md`, `FEEDBACK.md` | Initial scaffold + playbook pass | Solo builder voice; updated with judge quickstart, claims table, live testnet links, and honest limits |
-| `JUDGES.md`, `docs/RULES-NOTES.md`, `LICENSE` | Playbook pass | Judge guide (replacing `AGENTS.md`/`CLAUDE.md`), ETHGlobal rules notes, and MIT licence |
+| `JUDGES.md`, `docs/RULES-NOTES.md`, `LICENSE` | Playbook pass | Judge guide, ETHGlobal rules notes, and MIT licence |
 | `scripts/verify.mjs`, `.github/workflows/ci.yml` | Playbook pass | Zero-wallet verification script and GitHub Actions CI workflow |
 | `docs/architecture.md`, `docs/design-direction.md` | Initial scaffold | Retired architecture diagram and design spec for the original dashboard |
 | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `public/favicon.svg`, `src/*` | Initial scaffold + dashboard pass | Vite + React + TypeScript + plain CSS dashboard with demo job data, plain-English story line, 4-step progress strip, prominent profit/margin figures, and read-only testnet links |

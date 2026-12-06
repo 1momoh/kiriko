@@ -1,6 +1,6 @@
 # Codex brief — Kiriko town art direction
 
-You are Codex (gpt-6.2-sol). Art direction and still image assets only. Do not write application code, do not refactor the existing dashboard, do not commit, do not push, do not create AGENTS.md, and do not make videos or trailers.
+You are Codex (gpt-6.2-sol). Art direction and still image assets only. Do not write application code, do not refactor the existing dashboard, do not commit, do not push, and do not make videos or trailers.
 
 ## What Kiriko is now
 The product is **Helper Town, named KIRIKO**: a small, realistic, browser 3D plaza (not a dashboard-first pitch). The official logo is **option B** (the rounded-line mark and wordmark already in `public/wordmark.svg` and `docs/brand/`). Keep it. Do not redesign the logo.
@@ -37,5 +37,5 @@ Deadline for a first playable checkpoint: Friday 6 PM WAT, 4 Dec 2026. Keep the 
 
 ## Constraints
 - Reuse the existing Kiriko engine story; do not invent a new brand.
-- Do not add AGENTS.md, .env, or secrets.
+- Do not add `.env` or secrets.
 - When you finish, leave a short “done” note at the end of ART-DIRECTION.md listing every file you wrote.

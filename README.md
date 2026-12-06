@@ -104,7 +104,7 @@ I played two full runs in **Live testnet** mode in Chrome (Playwright on my Mac)
 
 ## Judging criteria → evidence
 
-Automated reviewers can start with [AGENTS.md](AGENTS.md).
+See the [judge guide](JUDGES.md#claims-and-proof) for claim-by-claim implementation and on-chain proof.
 
 | Criterion | Evidence |
 | --- | --- |

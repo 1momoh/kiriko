@@ -36,7 +36,7 @@ Reference notes for Kiriko's submission to **ETHGlobal Agentic Markets**.
 - ETHGlobal requires honest disclosure of use of coding and generation tools.
 - Per-file tool usage notes, specs, and condensed prompts live in [`docs/ai/`](ai/README.md), with a plain summary in [`README.md`](../README.md).
 - Commit messages omit tool names and `Co-authored-by` trailers.
-- Do not create `AGENTS.md` or `CLAUDE.md`; judge instructions live in [`JUDGES.md`](../JUDGES.md).
+- Do not create `CLAUDE.md`. Judge instructions live in [`JUDGES.md`](../JUDGES.md).
 
 ## Partner Prize Selections (Max 3 Partners)
 

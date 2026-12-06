@@ -1,6 +1,6 @@
 # Neon brief — build the Kiriko 3D town (checkpoint)
 
-You are Gemini 4 Neon. You write the code in `the repository root`. Codex owns art direction; follow `docs/town/ART-DIRECTION.md` if it exists, otherwise follow the fallback look in this brief. Do not commit, do not push, do not create AGENTS.md, do not add AI trailers or videos, do not touch `.env`, and do not change the official logo B wordmark.
+You are Gemini 4 Neon. You write the code in `the repository root`. Codex owns art direction; follow `docs/town/ART-DIRECTION.md` if it exists, otherwise follow the fallback look in this brief. Do not commit, do not push, do not add AI trailers or videos, do not touch `.env`, and do not change the official logo B wordmark.
 
 ## Goal (Friday 6 PM WAT checkpoint)
 A walkable, realistic 3D plaza in the existing Vite + React app, with **one helper (Ada) doing the full paid loop**, plus a non-3D judge/fallback view that shows every transaction link. Fun, sunny, and understandable to an 89-year-old.
@@ -94,4 +94,4 @@ Update `README.md` and `JUDGES.md` so they describe the town as the main demo, k
 - Judge view lists tx links.
 - You leave `docs/town/STATUS.md` with what is real, what is replay, and any blocker.
 
-Do not invent contributors, do not add AGENTS.md, do not commit.
+Do not invent contributors or commit.

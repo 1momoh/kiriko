@@ -24,4 +24,4 @@ A client hires a crew of named AI agents for a single job and pays once in whate
 - **Frontend:** Vite + React + TypeScript + plain CSS, built around the upside-down K layout on cool light paper (`#EEF1F6`), deep navy ink (`#152033`), rules (`#C5CCD8`), Kiriko blue (`#5280E8`), `Fraunces` + `IBM Plex Sans`.
 - **Static mock:** One job, two named agents with placeholder Sepolia ENS labels, one blocked over-cap quote, one allowed cheaper call, and empty slots for HashScan / HCS / Uniswap tx links.
 - **Deployment target:** Render (not Vercel).
-- **Hygiene:** No `AGENTS.md`, no secrets or real `.env`, no AI attribution in commit messages.
+- **Hygiene:** No secrets or real `.env`, no AI attribution in commit messages.

@@ -4,7 +4,7 @@
 - **The 120 USDC loop is end-to-end and traceable.** Deposit → Uniswap swap → HCS proof → ETH payout → USDC payout, each with a distinct tx hash. The Scout/Scribe split (66/54) is internally consistent with the swap amount.
 - **ENS payout records are specific** (two text txs, resolver proxy address, per-agent `kiriko.payout` / `kiriko.hedera` keys). This is real, checkable work.
 - **Honesty disclosures are unusually good.** Practice-mode disclaimer, "dollar units not HBAR," "operator records HCS before release," no hosted dashboard, no video, no Profitable claim — these preempt the most likely reviewer objections.
-- **Self-audit is candid** (27/32, explicit 0 on video, 1s on hosting/unit tests/AGENTS.md).
+- **Self-audit is candid** (27/32, explicit 0 on video, 1s on hosting and unit tests).
 
 ## 2) Honesty / evidence gaps
 
